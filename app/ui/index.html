@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>FCP NAVATA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="dark">
+<header>
+  <div class="brand">
+    <img class="logo" src="symbol.svg" alt="">
+    <div class="name"><b>NAVATA</b><small>Feliciano Chiriaco Plugins</small></div>
+  </div>
+  <div class="mode"><span class="tag">MISURA</span></div>
+  <div class="hright">
+    <span class="svc" id="svc"></span>
+    <div class="seg small" id="lang"><button data-v="it">IT</button><button data-v="en">EN</button></div>
+  </div>
+</header>
+<div class="main">
+  <nav id="steps"></nav>
+  <section id="view"></section>
+  <aside id="guide"></aside>
+</div>
+<div id="toast"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

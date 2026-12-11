@@ -1,0 +1,119 @@
+{
+  "name": "fcp-navata",
+  "productName": "FCP NAVATA",
+  "version": "1.0.0",
+  "description": "FCP NAVATA – Feliciano Chiriaco Plugins · misura delle stanze e riverbero a convoluzione",
+  "author": "Feliciano Chiriaco",
+  "license": "AGPL-3.0-only",
+  "main": "main.js",
+  "build": {
+    "appId": "it.felicianochiriaco.navata",
+    "productName": "FCP NAVATA",
+    "electronVersion": "33.4.11",
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "account.js",
+      "ui/**/*",
+      "package.json",
+      "!scripts/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../LICENSE.txt",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "../third_party/miniaudio/LICENSE-miniaudio.txt",
+        "to": "LICENSE-MINIAUDIO.txt"
+      }
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dir"
+        }
+      ],
+      "identity": null,
+      "icon": "build/icon.png",
+      "x64ArchFiles": "Contents/Resources/navatad",
+      "extraResources": [
+        {
+          "from": "../build/navatad",
+          "to": "navatad"
+        }
+      ]
+    },
+    "afterPack": "scripts/adhoc-sign.js",
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "FCP-NAVATA-${version}-Windows-x64-setup.${ext}",
+      "extraResources": [
+        {
+          "from": "../build/win-x64/navatad.exe",
+          "to": "navatad.exe"
+        },
+        {
+          "from": "../build/win-x64/FCP NAVATA.vst3",
+          "to": "FCP NAVATA.vst3"
+        }
+      ],
+      "extraFiles": [
+        {
+          "from": "../installer/win/README - License and privacy.txt",
+          "to": "README - License and privacy.txt"
+        },
+        {
+          "from": "../installer/win/LEGGIMI - Licenza e privacy.txt",
+          "to": "LEGGIMI - Licenza e privacy.txt"
+        },
+        {
+          "from": "../../VIXER/FCP-FACTORY-app/dist/FCP-Factory-win-setup.exe",
+          "to": "FCP-Factory-win-setup.exe"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": false,
+      "shortcutName": "FCP NAVATA",
+      "license": "../LICENSE.txt",
+      "include": "../installer/win/navata.nsh"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "AudioVideo",
+      "synopsis": "Measure a space: impulse responses for FCP NAVATA",
+      "artifactName": "FCP-NAVATA-${version}-Linux-x64.${ext}",
+      "extraResources": [
+        {
+          "from": "../build/linux-x64/navatad",
+          "to": "navatad"
+        }
+      ]
+    }
+  }
+}

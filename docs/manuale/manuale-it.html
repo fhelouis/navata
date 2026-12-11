@@ -1,0 +1,395 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>FCP NAVATA 1.0 · Manuale</title>
+<style>/*CSS*/</style>
+<body>
+<section class="cover">
+<!--LOGO-->
+<div class="t">Stanze misurate, riverbero a convoluzione e algoritmico · plug-in AU / VST3</div>
+<div class="s">Tre modi: ALGORITMI, STANZE · IR, HYBRID · nove tipi di riverbero col carattere di dieci macchine digitali storiche · la libreria NAVATA di 34 spazi · le tue misure con l'app NAVATA · EQ d'ingresso, ECHO a nastro e sezione SPECTRAL · dal mono al 7.1.4 e all'Ambisonics di terzo ordine</div>
+<span class="v">VERSIONE 1.0 · MANUALE D'USO</span>
+<div class="f">© 2026 Feliciano Chiriaco Plugins · felicianochiriaco.it · software libero e open source (GNU AGPL-3.0-only)<br>macOS 11 o successivo (Apple Silicon e Intel): Audio Unit e VST3 · Windows 10 / 11 e Linux 64 bit: VST3 (Beta)</div>
+</section>
+
+<h2>Indice</h2>
+<ul class="toc">
+<li>1. Che cos'è NAVATA</li><li>2. Installazione</li><li>3. Primo avvio: email e sostegno</li><li>4. Per cominciare</li>
+<li>5. La finestra</li><li>6. I tre modi</li><li>7. ALGORITMI: tipi, macchina, era</li><li>8. Le undici macchine</li>
+<li>9. SPACE: i comandi del riverbero</li><li>10. STANZE · IR: le stanze</li><li>11. La pagina IR e HYBRID</li><li>12. Fai i tuoi impulsi</li>
+<li>13. EQ: il suono che entra nello spazio</li><li>14. ECHO</li><li>15. SPECTRAL</li><li>16. Display e misuratori</li>
+<li>17. NAVATA SCOPE</li><li>18. Preset e memorie A B C D</li><li>19. Multicanale e Ambisonics</li><li>20. NAVATA nella DAW e su Ableton Push</li>
+<li>21. Mouse e tastiera</li><li>22. Ricette</li><li>23. Domande frequenti</li><li>24. Licenza, privacy, crediti e marchi</li>
+<li>25. Storia delle versioni</li>
+</ul>
+
+<h2 id="what">1. Che cos'è NAVATA</h2>
+<p>FCP NAVATA è un <b>riverbero</b> che in un solo plug-in fa tre cose: suona <b>spazi veri</b> dalle loro risposte all'impulso (convoluzione), costruisce <b>riverberi algoritmici</b> con reti di linee di ritardo e può suonare le due cose <b>insieme</b>. Il nome viene dalla navata della chiesa: il lungo spazio di pietra dove il riverbero è nato prima di qualsiasi macchina.</p>
+<div class="chain"><span>Ingresso</span><em>→</em><span class="n">EQ</span><em>→</em><span class="n">ECHO · SPECTRAL (prima)</span><em>→</em><span class="f">SPACE: stanza (IR) · algoritmo · entrambi</span><em>→</em><span class="n">ECHO · SPECTRAL (dopo)</span><em>→</em><span>tono · larghezza · duck</span><em>→</em><span>Mix · Output</span></div>
+<ul>
+<li><b>ALGORITMI</b>: nove tipi (Hall, Plate, Room, Chamber, Church, Ambience, Spring, Non-Lin, Reverse) con <b>undici macchine</b>: la voce di NAVATA e dieci caratteri di riverberi digitali storici, tarati su misure delle loro risposte;</li>
+<li><b>STANZE · IR</b>: convoluzione a latenza zero con impulsi anche di decine di secondi, dalla <b>libreria NAVATA</b> (34 spazi calcolati da NAVATA stesso, dalla cabina voce alla cattedrale), dalle <b>tue misure</b> fatte con l'app NAVATA o da <b>qualsiasi file audio</b> (trascinalo sulla finestra);</li>
+<li><b>HYBRID</b>: una stanza misurata e un algoritmo nello stesso momento, uno accanto all'altro o in serie, con un equilibrio a volume costante;</li>
+<li>comandi che rimodellano una stanza misurata: decadimento per banda, dimensione (stiramento), lunghezza, al contrario, attacco, livelli early e late;</li>
+<li>un <b>EQ d'ingresso</b>, un'<b>eco a nastro</b> (in parallelo, dentro lo spazio o dopo) e una sezione <b>SPECTRAL</b> (freeze, ritardi spettrali, blur, shimmer);</li>
+<li><b>multicanale</b>: mono, stereo, quad, 5.1, 7.1, 7.1.4, ottofonia, Ambisonics fino al terzo ordine e fino a 16 canali discreti, con la scelta dell'ordine dei canali;</li>
+<li><b>nessuna latenza</b> sull'asciutto e sul riverbero (solo il ramo SPECTRAL ha circa 43 ms suoi);</li>
+<li>circa 80 preset, i tuoi preset, le memorie A B C D, l'unità <b>NAVATA SCOPE</b> e banchi di otto comandi per <b>Ableton Push</b> e gli altri controller.</li>
+</ul>
+<div class="fig"><img src="shots/navata-window-it.jpg"><i>La finestra di NAVATA: il rack principale (modi, display con le curve di decadimento, pagine dei comandi) e sotto l'unità NAVATA SCOPE.</i></div>
+
+<h2 id="install">2. Installazione</h2>
+<p>Scarica NAVATA dalla sua pagina su <b>felicianochiriaco.it</b> (dopo aver inserito l'email) oppure da <b>FCP Factory</b>, che sceglie il file giusto per il tuo computer.</p>
+<h3>macOS (11 Big Sur o successivo)</h3>
+<p>Ci sono due installer, uno per i Mac Apple Silicon (M1, M2, M3, M4) e uno per i Mac Intel (menu Apple › Informazioni su questo Mac › Chip o Processore). L'installer mette:</p>
+<table><tr><th>Cosa</th><th>Dove</th></tr>
+<tr><td>Audio Unit (FCP NAVATA.component)</td><td>/Library/Audio/Plug-Ins/Components</td></tr>
+<tr><td>VST3 (FCP NAVATA.vst3)</td><td>/Library/Audio/Plug-Ins/VST3</td></tr>
+<tr><td>FCP Factory</td><td>Applicazioni (se non c'è già)</td></tr></table>
+<ol>
+<li>Fai doppio clic sul <code>.pkg</code>. Il pacchetto non è firmato con un certificato Apple: se macOS lo blocca, <b>clic destro › Apri</b> (oppure Impostazioni di Sistema › Privacy e sicurezza › Apri comunque).</li>
+<li>Segui i passaggi. Alla fine l'installer aggiorna l'elenco delle Audio Unit.</li>
+<li>Apri la DAW e, se serve, rifai la scansione dei plug-in. NAVATA è in <b>FCP Plugins › FCP NAVATA</b> (Audio Unit: <code>aufx Navt Fcpl</code>).</li>
+</ol>
+<p>L'<b>app NAVATA</b>, che misura le stanze vere (capitolo 12), si installa dalla pagina di NAVATA o con FCP Factory. Il tasto MISURA UNO SPAZIO la apre, oppure porta alla sua pagina se non è ancora installata.</p>
+<h3>Windows 10 / 11 (Beta)</h3>
+<p>Il setup installa il VST3 in <code>C:\Program Files\Common Files\VST3</code>, la cartella che ogni DAW legge. La finestra del plug-in usa il componente web di Windows (WebView2), già presente su Windows 10 e 11 aggiornati. Il setup non è firmato: se Windows dice "Windows ha protetto il PC", clicca <b>Ulteriori informazioni › Esegui comunque</b>.</p>
+<h3>Linux (Beta)</h3>
+<p>L'archivio contiene il VST3 e <code>install.sh</code>, che lo copia in <code>~/.vst3</code>. Su Linux il plug-in mostra i <b>comandi generici della DAW</b> (tutti i parametri, automatizzabili) e prende l'email da FCP Factory.</p>
+<div class="note">Le versioni Windows e Linux sono <b>Beta</b>: costruite dallo stesso codice della versione Mac, ma non ancora provate su sistemi Windows e Linux veri. Aprire file audio diversi da WAV e AIFF (FLAC, MP3, M4A, CAF) e trascinare i file sulla finestra si può fare sul Mac. Se trovi un problema, scrivi a Feliciano: ogni segnalazione aiuta.</div>
+
+<h2 id="first">3. Primo avvio: email e sostegno</h2>
+<p>Come tutti i software FCP, NAVATA chiede un'<b>email</b> la prima volta. Se l'hai già data a un altro programma FCP sullo stesso computer, NAVATA la prende da solo. Finché non c'è un'email, NAVATA lascia passare l'audio senza toccarlo.</p>
+<div class="two"><div class="fig"><img src="shots/navata-email-it.jpg"><i>La richiesta dell'email al primo avvio.</i></div>
+<div class="fig"><img src="shots/navata-about-it.jpg"><i>Informazioni su NAVATA (clic sul logo): versione, licenza, email, stato del sostegno, collegamenti.</i></div></div>
+<p>L'email dice a Feliciano chi usa NAVATA, riconosce chi lo sostiene e ti porta le novità (puoi disiscriverti quando vuoi). Insieme all'email NAVATA manda solo un codice casuale del computer, la versione, il sistema operativo e la lingua: <b>il tuo audio non lascia mai il computer</b>, e nemmeno le tue misure. Senza internet funziona lo stesso.</p>
+<p>NAVATA è <b>gratuito e completo</b>, senza limiti di tempo né funzioni bloccate. Se non hai fatto una donazione, la prima volta che lo apri in ogni sessione della DAW una finestra di sostegno ti chiede di aspettare <b>8 secondi</b>. Con una donazione a MID SIDE APS (consigliati <b>20 €</b> per NAVATA, <b>30 €</b> in una volta per tutto il software FCP) la finestra non compare più: in <b>Informazioni</b> scrivi l'email con cui hai donato e premi <b>CONTROLLA</b>.</p>
+<div class="fig small"><img src="shots/navata-support-it.jpg"><i>La finestra di sostegno: dopo 8 secondi compare il tasto Continua.</i></div>
+
+<h2 id="quick">4. Per cominciare</h2>
+<ol>
+<li>Inserisci NAVATA su una <b>traccia aux / di ritorno</b> (Mix 100 %) oppure direttamente su una traccia (Mix 15-35 %).</li>
+<li>Apri il menu dei preset (clic sul nome in alto) e scegli un punto di partenza: <b>Gold Vocal Plate</b>, <b>Snare Plate</b>, <b>Piano Hall</b>, <b>Stone Abbey</b>, <b>Shimmer Cathedral</b>…</li>
+<li>Oppure scegli il modo: <b>ALGORITMI</b> (scegli la macchina e il tipo), <b>STANZE · IR</b> (scegli una stanza della libreria) o <b>HYBRID</b>.</li>
+<li>Regola <b>Decay</b> (o IR Decay per una stanza) e <b>Pre-Delay</b>: 20-80 ms tengono una voce davanti al suo riverbero.</li>
+<li>Pulisci il basso con <b>Low Cut</b> (150-300 Hz) e, se il mix si affolla, alza <b>Duck</b>: il riverbero si apre fra una frase e l'altra.</li>
+<li>Confronta con <b>ACTIVE</b>: spento, NAVATA lascia passare l'asciutto senza toccarlo.</li>
+</ol>
+<div class="tip">Regola d'oro: il riverbero giusto è quello che ti manca quando lo spegni, non quello che senti mentre suona.</div>
+
+<h2 id="window">5. La finestra</h2>
+<p>La finestra è un rack a due unità. La ridimensioni trascinando l'angolo della finestra della DAW: il rack si scala sempre tutto insieme, senza tagli.</p>
+<table><tr><th>Zona</th><th>Cosa c'è</th></tr>
+<tr><td>Testata</td><td>logo (clic: Informazioni), display dei preset con le frecce, memorie A B C D, misuratori IN / WET / OUT, ACTIVE</td></tr>
+<tr><td>Pannello sinistro</td><td>i tre modi; in ALGORITMI la targa della macchina e i nove tipi; in STANZE · IR il browser delle stanze; in HYBRID le linguette STANZA e ALGO</td></tr>
+<tr><td>Display</td><td>nome e tempo di riverbero, le curve di decadimento in tre bande (LOW oro, MID crema, HIGH verde acqua), FREEZE, CLEAN / VINTAGE / LO-FI</td></tr>
+<tr><td>Pagine</td><td>SPACE, IR, EQ, ECHO, SPECTRAL; il LED acceso su una pagina vuol dire che quella sezione lavora</td></tr>
+<tr><td>Piede</td><td>riga d'aiuto, formato e ordine dei canali (STEREO, 5.1, AMBI 3…), tasto SCOPE, lingua EN / IT, versione</td></tr>
+<tr><td>NAVATA SCOPE</td><td>seconda unità con le visualizzazioni FIELD, WAVE, SPECTRO, SONO e la sorgente IN / OUT</td></tr></table>
+<p>Passando sopra un comando compare una riga d'aiuto nel piede (in inglese o in italiano, secondo il tasto EN IT). I nomi delle manopole e dei processi restano in inglese (Decay, Pre-Delay, Low Cut…), i tasti dei modi e delle stanze sono in italiano; la lingua viene ricordata per tutte le istanze.</p>
+<div class="fig small"><img src="shots/navata-help-it.jpg"><i>La riga d'aiuto nel piede (qui sulla macchina).</i></div>
+
+<h2 id="modes">6. I tre modi</h2>
+<table><tr><th>Modo</th><th>Cosa suona</th><th>Quando usarlo</th></tr>
+<tr><td>ALGORITMI</td><td>una rete di linee di ritardo col tipo e la macchina che scegli</td><td>plate, hall e stanze da modellare liberamente, code infinite, FREEZE, il suono delle unità digitali storiche</td></tr>
+<tr><td>STANZE · IR</td><td>la convoluzione con una risposta all'impulso</td><td>uno spazio vero, esattamente come suona: la libreria NAVATA, le stanze che misuri, qualsiasi file audio</td></tr>
+<tr><td>HYBRID</td><td>la stanza e un algoritmo insieme</td><td>la verità di una stanza vera con una coda che puoi allungare, scurire e congelare</td></tr></table>
+<p>Cambiare modo mentre suona è morbido: il nuovo riverbero entra in dissolvenza mentre la vecchia coda finisce, senza click e senza buchi.</p>
+
+<h2 id="algo">7. ALGORITMI: tipi, macchina, era</h2>
+<p>In ALGORITMI il pannello sinistro mostra la targa della <b>macchina</b> (frecce ◀ ▶, clic per il menu, rotella del mouse) e sotto i nove <b>tipi</b>. Scegli prima la macchina, poi il tipo: la macchina cambia il carattere, il tipo il genere di spazio.</p>
+<table><tr><th>Tipo</th><th>Che cos'è</th></tr>
+<tr><td>HALL</td><td>sala da concerto: crescita morbida, coda lunga e uniforme</td></tr>
+<tr><td>PLATE</td><td>lastra d'acciaio: immediata, densa e brillante, senza prime riflessioni</td></tr>
+<tr><td>ROOM</td><td>stanza di studio: prime riflessioni forti, coda corta</td></tr>
+<tr><td>CHAMBER</td><td>camera d'eco: una stanza dura e chiara, con un colore suo</td></tr>
+<tr><td>CHURCH</td><td>navata di pietra: lenta, larga, bassi lunghi</td></tr>
+<tr><td>AMBIENCE</td><td>prime riflessioni: profondità e larghezza quasi senza coda</td></tr>
+<tr><td>SPRING</td><td>vasca a molle, col suo gocciolio e il suo boing</td></tr>
+<tr><td>NON-LIN</td><td>coda tagliata: un blocco denso di riverbero che si ferma di colpo</td></tr>
+<tr><td>REVERSE</td><td>coda al contrario: il riverbero cresce verso la fine e si ferma</td></tr></table>
+<div class="fig small"><img src="shots/navata-machines-it.jpg"><i>Il menu delle macchine: ognuna col suo disegno e una riga sul suo carattere.</i></div>
+<h3>Era: CLEAN, VINTAGE, LO-FI</h3>
+<p>I tre tasti in alto nel display agiscono <b>solo sul riverbero</b>, mai sull'asciutto: <b>CLEAN</b> è moderno e a banda piena; <b>VINTAGE</b> aggiunge i convertitori più scuri e la saturazione dolce delle prime unità digitali; <b>LO-FI</b> è a 12 bit con un campionamento basso.</p>
+
+<h2 id="machines">8. Le undici macchine</h2>
+<p>Ogni macchina cambia come si spengono alti e bassi, quanto in fretta cresce lo spazio, il ritardo incorporato, la distanza fra le prime riflessioni, la diffusione, il movimento, la banda e la grana. Le dieci macchine storiche portano il nome della città e dell'anno dell'unità che le ha ispirate (vedi il capitolo 24); sono state tarate su misure di risposte di riverbero (tempo di riverbero per banda, primo decadimento, inizio, banda). Sono algoritmi originali, non copie.</p>
+<table><tr><th>Macchina</th><th>Carattere</th></tr>
+<tr><td>NAVATA</td><td>moderno e pulito: la voce di NAVATA, punto di partenza neutro</td></tr>
+<tr><td>LAHR 76</td><td>il primo suono digitale: brillante, denso, una banda che si ferma intorno ai 12 kHz</td></tr>
+<tr><td>WALTHAM 78</td><td>code scure, granulose, con chorus; grana a 16 bit</td></tr>
+<tr><td>TOKYO 81</td><td>bassi lunghi e caldi, pre-delay incorporato (circa 17 ms)</td></tr>
+<tr><td>BURNLEY 82</td><td>diretto, prime riflessioni forti e code scure: il suono gate delle batterie anni 80</td></tr>
+<tr><td>FERRY 82</td><td>uniforme e denso, bassi corti</td></tr>
+<tr><td>MUNICH 82</td><td>spazi trasparenti in una banda stretta, senza movimento</td></tr>
+<tr><td>WALTHAM 86</td><td>crescita lenta, hall ricche e mosse</td></tr>
+<tr><td>FERRY 86</td><td>lungo ritardo incorporato (circa 24 ms) e modulazione a spazzata</td></tr>
+<tr><td>AARHUS 00</td><td>spazioso, rifinito e arioso</td></tr>
+<tr><td>ASHLAND 07</td><td>naturale, alti aperti, densissimo</td></tr></table>
+<p>Nel menu dei preset il gruppo <b>Machines</b> contiene 50 preset, cinque per macchina, le cui manopole sono state trovate misurando le risposte dei programmi originali e cercando le regolazioni di NAVATA più vicine a ognuna.</p>
+
+<h2 id="space">9. SPACE: i comandi del riverbero</h2>
+<div class="fig"><img src="shots/navata-church-it.jpg"><i>La pagina SPACE: TIME, SHAPE, REFLECTIONS, TONE, OUTPUT.</i></div>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>Decay</td><td class="r">0,1 … 30 s (2,2)</td><td>Tempo di riverbero (RT60) della banda centrale. Per Non-Lin e Reverse: la lunghezza del blocco. In STANZE · IR diventa IR Decay (×0,25 … ×2): la stanza misurata più lunga o più corta, ogni banda con la sua forma.</td></tr>
+<tr><td>Pre-Delay</td><td class="r">0 … 500 ms (12)</td><td>Tempo fra il suono asciutto e l'inizio del riverbero. I salti grandi vanno in dissolvenza incrociata, i piccoli scivolano: niente click.</td></tr>
+<tr><td>Size</td><td class="r">0 … 100 % (50)</td><td>Dimensione dello spazio: distanza fra le riflessioni e fra le linee di ritardo. Scivola senza salti d'intonazione.</td></tr>
+<tr><td>Attack</td><td class="r">0 … 100 % (0)</td><td>Quanto lentamente cresce il riverbero; sopra il 30 % la coda si gonfia in un tempo fino a 400 ms.</td></tr>
+<tr><td>Diffusion</td><td class="r">0 … 100 % (80)</td><td>Densità: valori bassi lasciano sentire i singoli echi, valori alti fanno una coda liscia.</td></tr>
+<tr><td>Chorus</td><td class="r">0 … 100 % (20)</td><td>Movimento lento delle linee di ritardo: niente risonanze metalliche, una coda più larga.</td></tr>
+<tr><td>Width</td><td class="r">0 … 200 % (100)</td><td>Larghezza stereo del riverbero; con l'Ambisonics scala gli ordini alti.</td></tr>
+<tr><td>Early · Late</td><td class="r">OFF (-60) … +6 dB (0)</td><td>Livello delle prime riflessioni (primi 80 ms) e della coda.</td></tr>
+<tr><td>Bass · Treble</td><td class="r">×0,25 … ×4 · ×0,1 … ×2 (×1)</td><td>Decadimento della banda bassa e di quella alta rispetto al centro: Treble sotto ×1 scurisce la coda mentre si spegne, come l'aria e le tende. Valgono anche su una stanza misurata.</td></tr>
+<tr><td>Low Cut · High Cut</td><td class="r">OFF … 1 kHz · 1 kHz … OFF</td><td>Filtri solo sul riverbero.</td></tr>
+<tr><td>Mix</td><td class="r">0 … 100 % (30)</td><td>Asciutto e riverbero; al 50 % entrambi a pieno livello. Usa 100 % su un ritorno aux.</td></tr>
+<tr><td>Output</td><td class="r">-24 … +12 dB (0)</td><td>Livello d'uscita.</td></tr>
+<tr><td>Duck</td><td class="r">OFF … 24 dB</td><td>Abbassa il riverbero mentre suona l'asciutto e lo lascia aprire nelle pause.</td></tr>
+<tr><td>FREEZE</td><td class="r">Off / On</td><td>Tiene la coda per sempre e non lascia entrare nuovo suono (algoritmi). Un altro clic la rilascia.</td></tr></table>
+<p>Ogni comando si può muovere mentre suona senza click, anche in fretta e anche su un seno puro: ogni cambio scivola o va in dissolvenza incrociata.</p>
+
+<h2 id="rooms">10. STANZE · IR: le stanze</h2>
+<p>In STANZE · IR il pannello sinistro diventa un browser con tre gruppi:</p>
+<table><tr><th>Gruppo</th><th>Cosa contiene</th></tr>
+<tr><td>LE TUE MISURE</td><td>le stanze misurate con l'app NAVATA (Documenti/FCP NAVATA/Misure), col nome del luogo e della posizione</td></tr>
+<tr><td>LA TUA CARTELLA IR</td><td>ogni file audio che metti in Documenti/FCP NAVATA/IR (il tasto CARTELLA IR la apre)</td></tr>
+<tr><td>LIBRERIA NAVATA</td><td>34 spazi in sette categorie; clic su una categoria per aprirla</td></tr></table>
+<p>Il campo di ricerca filtra per nome e categoria, in italiano e in inglese. <b>APRI FILE</b> apre qualsiasi file audio; la freccia circolare accanto rilegge le cartelle. Sotto l'elenco vedi il nome, il tempo di riverbero misurato, la lunghezza, il formato (MONO, STEREO, 2×2…) e la frequenza di campionamento della stanza che suona.</p>
+<div class="fig"><img src="shots/navata-rooms-it.jpg"><i>Il browser delle stanze con le curve di decadimento della stanza che suona.</i></div>
+<h3>La libreria NAVATA</h3>
+<p>La libreria è di NAVATA: nessun file, nessuna registrazione di altri. Le stanze sono <b>calcolate da NAVATA</b> a partire da dimensioni e materiali (sorgenti immagine per le prime riflessioni, una coda diffusa per banda con l'assorbimento dei materiali e dell'aria, due microfoni distanziati), le piastre e le molle sono <b>registrate dagli algoritmi di NAVATA</b>, le texture sono suoni disegnati. Ogni impulso della libreria ha un passa-alto che toglie il rombo subsonico ed è pareggiato in loudness: cambiare stanza non cambia il volume.</p>
+<table class="w"><tr><th>Categoria</th><th>Spazi</th></tr>
+<tr><td>Stanze piccole</td><td>Cabina voce (0,1 s) · Studio in legno (0,4 s) · Soggiorno (0,5 s) · Sala batteria (0,8 s) · Bagno piastrellato (1,3 s) · Tromba delle scale (2,6 s)</td></tr>
+<tr><td>Camere</td><td>Cantina in pietra (1,9 s) · Camera d'eco (2,8 s) · Bunker di cemento (4,2 s)</td></tr>
+<tr><td>Sale</td><td>Teatro in legno (1,2 s) · Teatro d'opera (1,4 s) · Sala da recital (1,6 s) · Sala da concerto (2,1 s) · Grande sala (2,6 s)</td></tr>
+<tr><td>Chiese</td><td>Cappella (2,4 s) · Cripta (2,8 s) · Chiesa parrocchiale (3,6 s) · Navata di pietra (5,2 s) · Cattedrale (8,0 s)</td></tr>
+<tr><td>Grandi spazi</td><td>Magazzino (3,0 s) · Parcheggio sotterraneo (3,2 s) · Galleria (4,0 s) · Cisterna (6,1 s) · Hangar (6,5 s)</td></tr>
+<tr><td>Piastre e molle</td><td>Piastra corta · Piastra brillante · Piastra scura · Piastra LAHR 76 · Vasca a molle · Molla lunga</td></tr>
+<tr><td>Texture</td><td>Onda · Foschia di grani · Serbatoio d'acciaio · Nuvola d'aria</td></tr></table>
+<p class="mu">Fra parentesi: il tempo di riverbero di ogni stanza. Passa sopra una stanza per vederne dimensioni e volume.</p>
+<h3>I file audio come stanze</h3>
+<p>Qualsiasi file audio può diventare uno spazio: WAV e AIFF ovunque; sul Mac anche FLAC, CAF, MP3 e M4A/AAC. I file a un'altra frequenza di campionamento vengono ricampionati. I canali si leggono così:</p>
+<table><tr><th>Canali</th><th>Come li legge NAVATA</th></tr>
+<tr><td>1</td><td>mono: una risposta, sentita su ogni uscita</td></tr>
+<tr><td>2</td><td>stereo: microfono sinistro e destro</td></tr>
+<tr><td>4</td><td>true stereo, nell'ordine S→S, S→D, D→S, D→D (se il nome contiene "ambi", "foa", "b-format" o "quad", viene letto come quattro canali separati)</td></tr>
+<tr><td>Misure NAVATA</td><td>il rapporto salvato accanto all'impulso dice quante sorgenti e quanti microfoni ci sono</td></tr></table>
+<p>Puoi anche <b>trascinare un file audio sulla finestra di NAVATA</b> (Mac): diventa l'impulso e, da ALGORITMI, NAVATA passa da solo a STANZE · IR.</p>
+<div class="fig small"><img src="shots/navata-drop-it.jpg"><i>Un file trascinato sulla finestra.</i></div>
+<div class="note">Il progetto ricorda il percorso del file. Se sposti il progetto su un altro computer, porta anche il file (o mettilo in Documenti/FCP NAVATA/IR); le stanze della libreria e le tue misure si ritrovano per nome.</div>
+
+<h2 id="ir">11. La pagina IR e HYBRID</h2>
+<div class="fig"><img src="shots/navata-ir-it.jpg"><i>La pagina IR: la forma dell'impulso, HYBRID e i tasti per fare i tuoi impulsi.</i></div>
+<h3>La forma dell'impulso</h3>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>IR Decay</td><td class="r">×0,25 … ×2 (×1)</td><td>Il decadimento della stanza, più lungo o più corto; ogni banda mantiene la sua forma (Bass e Treble cambiano le bande rispetto al centro).</td></tr>
+<tr><td>IR Size</td><td class="r">50 … 200 % (100)</td><td>Allunga o accorcia l'impulso come un nastro: 200 % lungo il doppio e un'ottava sotto, 50 % lungo la metà e un'ottava sopra.</td></tr>
+<tr><td>IR Length</td><td class="r">5 … 100 % (100)</td><td>Tiene solo la prima parte della stanza, con una fine dolce.</td></tr>
+<tr><td>REVERSE</td><td class="r">Off / On</td><td>Suona l'impulso al contrario: la coda cresce e finisce sull'attacco.</td></tr>
+<tr><td>Attack · Early · Late</td><td class="r">come in SPACE</td><td>Su una stanza: un'entrata in dissolvenza fino a 300 ms, il livello dei primi 70 ms e quello della coda.</td></tr></table>
+<p>Quando cambi questi comandi, NAVATA costruisce il nuovo impulso in sottofondo e ci passa in dissolvenza incrociata, senza buchi.</p>
+<h3>HYBRID</h3>
+<p>In HYBRID il pannello sinistro ha due linguette: <b>STANZA</b> (il browser delle stanze) e <b>ALGO</b> (macchina e tipo). Suonano entrambi.</p>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>PARALLEL / SERIAL</td><td class="r">(PARALLEL)</td><td><b>PARALLEL</b>: stanza e algoritmo sentono lo stesso suono e suonano uno accanto all'altro. <b>SERIAL</b>: prima la stanza, poi l'algoritmo che la prolunga, per uno spazio vero con una coda infinita.</td></tr>
+<tr><td>Blend</td><td class="r">ROOM 0 … 100 % ALGO (50)</td><td>Equilibrio fra la stanza e l'algoritmo, a volume costante.</td></tr></table>
+<p>In HYBRID, Non-Lin e Reverse dell'algoritmo suonano come Hall (la stanza è già la convoluzione).</p>
+
+<h2 id="make">12. Fai i tuoi impulsi</h2>
+<p>La pagina IR ha tre tasti: <b>MISURA UNO SPAZIO</b> apre l'app NAVATA, <b>APRI AUDIO</b> usa qualsiasi file audio come spazio, <b>CARTELLA IR</b> apre Documenti/FCP NAVATA/IR. Ogni file che metti in quella cartella compare nell'elenco.</p>
+<h3>Misurare uno spazio vero con l'app NAVATA</h3>
+<p>L'app NAVATA suona uno <b>sweep sinusoidale</b> (un suono che sale dalla frequenza più bassa alla più alta) da una cassa, lo registra con uno o più microfoni e calcola la risposta all'impulso: lo spazio come risponde a un solo clic perfetto. Poi controlla la misura e dà un giudizio (ottima, buona, utilizzabile, da rifare), con i consigli per la ripresa successiva.</p>
+<ol>
+<li><b>Attrezzatura</b>: una scheda audio, una o due casse con un buon basso, uno o due microfoni (omnidirezionali se li hai), cavi abbastanza lunghi da restare fuori dalla stanza durante lo sweep.</li>
+<li><b>Sorgente</b>: metti la cassa dove starebbe la musica (il palco, l'altare, la pedana della batteria), all'altezza di uno strumento, rivolta verso la sala.</li>
+<li><b>Microfoni</b>: dove starebbe chi ascolta, a qualche metro dalla sorgente; per lo stereo, due microfoni a 30-60 cm l'uno dall'altro (o una coppia stereo). Evita pareti e angoli a meno di un metro.</li>
+<li><b>Livello</b>: l'app suona un segnale di prova; alza la cassa finché la stanza risponde ben sopra il rumore di fondo, senza saturare. Sul posto guarda il livello di registrazione che l'app mostra.</li>
+<li><b>Silenzio</b>: durante lo sweep nessuno si muove o parla. Ripeti almeno tre volte: l'app scarta una ripresa disturbata da un passo o da una porta.</li>
+<li><b>Lunghezza dello sweep</b>: più lunga del tempo di riverbero della stanza (una chiesa da 5 s vuole sweep da 15-20 s). L'app la consiglia dopo la prima ripresa.</li>
+<li><b>Più posizioni</b>: misura lo stesso luogo da più posizioni (davanti, al centro, in fondo): ognuna diventa una stanza a sé nell'elenco, sotto LE TUE MISURE.</li>
+</ol>
+<p>Ogni misura viene salvata in <code>Documenti/FCP NAVATA/Misure/&lt;luogo&gt;/&lt;posizione&gt;/</code>: l'impulso (<code>ir.wav</code>), l'impulso grezzo, la registrazione e il rapporto. NAVATA la mette in elenco da solo.</p>
+<div class="tip">Niente cassa a disposizione? L'app funziona anche con un <b>registratore separato</b> (trova gli sweep nella registrazione e corregge la deriva fra gli orologi) e con <b>palloncini o un ciak</b>: tiene il colpo col miglior rapporto fra segnale e rumore. Un palloncino è meno preciso di uno sweep, ma sta in tasca.</div>
+<h3>Qualsiasi suono come spazio</h3>
+<p>Un impulso non deve per forza essere una stanza. Un battito di mani, un colpo di rullante, un piatto, un pezzo di metallo, una nota di pianoforte col pedale abbassato, una texture: con APRI AUDIO (o trascinando il file) il suono diventa lo spazio dentro cui passa ogni nota. Suoni corti e percussivi danno stanze; suoni lunghi danno nuvole e bordoni. Togli il silenzio all'inizio del file e sfuma la fine: NAVATA taglia comunque il silenzio prima del primo suono.</p>
+
+<h2 id="eq">13. EQ: il suono che entra nello spazio</h2>
+<p>Un EQ a tre bande sul suono che <b>entra</b> nel riverbero e nell'eco. L'asciutto non si tocca mai.</p>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>Low · Low Freq</td><td class="r">±18 dB (0) · 20 Hz … 1 kHz (150)</td><td>Low shelf: taglia per non impastare il mix, alza per uno spazio più scuro e caldo.</td></tr>
+<tr><td>Mid · Mid Freq · Q</td><td class="r">±18 dB (0) · 100 Hz … 10 kHz (1 k) · 0,3 … 6 (1)</td><td>Campana: un taglio intorno a 300-500 Hz toglie il suono di scatola, un aumento a 2-3 kHz porta lo spazio in avanti.</td></tr>
+<tr><td>High · High Freq</td><td class="r">±18 dB (0) · 1 … 18 kHz (6 k)</td><td>High shelf: taglia per tenere le esse fuori dal riverbero, alza per uno spazio arioso.</td></tr></table>
+<p>Il tasto FLAT riporta tutte le bande a 0. La curva sulla pagina mostra la risposta.</p>
+<div class="fig small"><img src="shots/navata-eq-it.jpg"><i>La pagina EQ (preset Dark Room).</i></div>
+
+<h2 id="echo">14. ECHO</h2>
+<p>Un'eco a nastro con saturazione, wow e filtri dentro il giro.</p>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>ECHO</td><td class="r">Off / On</td><td>Eco acceso e spento (in dissolvenza, niente click).</td></tr>
+<tr><td>Route</td><td class="r">PARALLEL / INTO SPACE / AFTER</td><td><b>PARALLEL</b>: l'eco accanto allo spazio. <b>INTO SPACE</b>: le ripetizioni vengono riverberate. <b>AFTER</b>: si ripete il riverbero stesso.</td></tr>
+<tr><td>Mode</td><td class="r">NORMAL / PING-PONG / WIDE</td><td>Ogni canale ripete se stesso · le ripetizioni rimbalzano fra sinistra e destra · la destra arriva un po' dopo, un raddoppio largo.</td></tr>
+<tr><td>FREE · MS / SYNC · NOTE</td><td class="r">10 ms … 2 s (375) · 1/32 … 2/1 (1/8)</td><td>Tempo in millisecondi o come valore di nota sul tempo della sessione (T terzina, D puntata). Cambiarlo mentre suona piega l'intonazione, come un registratore a nastro.</td></tr>
+<tr><td>Feedback</td><td class="r">0 … 110 % (35)</td><td>Quanto ritorna. Sopra il 100 % cresce da solo, tenuto dalla saturazione del nastro.</td></tr>
+<tr><td>Low Cut · High Cut</td><td class="r">OFF … 2 kHz (100) · 500 Hz … OFF (7 k)</td><td>Filtri dentro il giro: ogni ripetizione diventa più sottile e più scura.</td></tr>
+<tr><td>Mod · Drive</td><td class="r">0 … 100 % (10 · 15)</td><td>Wow e flutter · saturazione del nastro dentro il giro.</td></tr>
+<tr><td>Duck</td><td class="r">OFF … 24 dB</td><td>Le ripetizioni escono nelle pause.</td></tr>
+<tr><td>Level</td><td class="r">OFF … +6 dB (-6)</td><td>Livello delle ripetizioni, dentro il ramo del riverbero (vale anche Mix).</td></tr></table>
+<div class="fig small"><img src="shots/navata-echo-it.jpg"><i>La pagina ECHO (preset Dub Plate Echo).</i></div>
+
+<h2 id="spectral">15. SPECTRAL</h2>
+<p>La sezione SPECTRAL lavora sullo spettro del suono (finestre di 2048 punti): lo può congelare, ritardare ogni frequenza in modo diverso, sfocarlo e spostarlo d'intonazione. Aggiunge circa 43 ms di ritardo <b>solo al suo ramo</b>.</p>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>SPECTRAL</td><td class="r">Off / On</td><td>La sezione accesa e spenta.</td></tr>
+<tr><td>Position</td><td class="r">BEFORE SPACE / AFTER SPACE (AFTER)</td><td>Il suono spettrale entra nel riverbero, oppure lavora sulla coda del riverbero.</td></tr>
+<tr><td>FREEZE</td><td class="r">Off / On</td><td>Cattura lo spettro e lo tiene per sempre: un tappeto da qualsiasi suono.</td></tr>
+<tr><td>Time</td><td class="r">0 … 1500 ms (250)</td><td>Ritardo delle ripetizioni spettrali.</td></tr>
+<tr><td>Tilt</td><td class="r">-100 … +100 %</td><td>Ritardi diversi per frequenza: + gli alti arrivano dopo, - i bassi arrivano dopo. Le ripetizioni diventano spazzate.</td></tr>
+<tr><td>Spray</td><td class="r">0 … 100 %</td><td>Sparpaglia il ritardo di ogni banda: le ripetizioni si sciolgono in una nuvola.</td></tr>
+<tr><td>Feedback</td><td class="r">0 … 95 % (30)</td><td>Quanto ritorna; con Shift le ripetizioni salgono o scendono.</td></tr>
+<tr><td>Blur</td><td class="r">0 … 100 %</td><td>Allunga lo spettro nel tempo: un riverbero spettrale.</td></tr>
+<tr><td>Shift</td><td class="r">-24 … +24 st</td><td>Spostamento d'intonazione in semitoni. +12 con feedback: lo shimmer classico.</td></tr>
+<tr><td>Level</td><td class="r">OFF … +6 dB (-6)</td><td>Livello del suono spettrale.</td></tr></table>
+<div class="fig small"><img src="shots/navata-spectral-it.jpg"><i>La pagina SPECTRAL (preset Spectral Wash).</i></div>
+
+<h2 id="display">16. Display e misuratori</h2>
+<table><tr><th>Elemento</th><th>Cosa mostra</th></tr>
+<tr><td>Nome e tempo</td><td>il tipo (o la stanza) e il tempo di riverbero della banda centrale</td></tr>
+<tr><td>LOW · MID · HIGH</td><td>tempo di riverbero delle tre bande, disegnato anche come curve di decadimento da 0 a -72 dB</td></tr>
+<tr><td>IN · WET · OUT</td><td>ingresso, solo riverbero, uscita (picco, dBFS)</td></tr>
+<tr><td>LED delle pagine</td><td>accesi quando IR, EQ, ECHO o SPECTRAL lavorano</td></tr></table>
+
+<h2 id="scope">17. NAVATA SCOPE</h2>
+<p>La seconda unità mostra il suono in quattro modi (<b>DISPLAY</b>) da due punti (<b>IN</b>, <b>OUT</b>). Il tasto <b>SCOPE</b> nel piede la apre e la chiude; senza resta un'unità sola, più grande.</p>
+<table><tr><th>Visualizzazione</th><th>Cosa mostra</th></tr>
+<tr><td>FIELD</td><td>il campo sonoro: goniometro stereo, altoparlanti visti dall'alto per il surround, direzioni e diffusione per l'Ambisonics, la schiera per i formati discreti; con la correlazione fra i canali</td></tr>
+<tr><td>WAVE</td><td>forma d'onda che scorre, ogni canale nel suo riquadro</td></tr>
+<tr><td>SPECTRO</td><td>spettrogramma lungo, ogni canale nel suo riquadro</td></tr>
+<tr><td>SONO</td><td>sonogramma dettagliato dal vivo</td></tr></table>
+<p>Clic su un canale per ingrandirlo, un altro clic per vederli tutti. I canali sono in ordine standard, col numero del canale nella DAW dopo il nome.</p>
+<div class="two"><div class="fig"><img src="shots/navata-ambi-it.jpg"><i>FIELD su una traccia Ambisonics di terzo ordine.</i></div><div class="fig"><img src="shots/navata-sono-it.jpg"><i>SONO su una traccia 7.1.4.</i></div></div>
+
+<h2 id="presets">18. Preset e memorie A B C D</h2>
+<p>Clic sul nome in alto per aprire il menu dei preset; le frecce ◀ ▶ scorrono Init, i preset di fabbrica e poi i tuoi. <b>Init</b> riporta ogni comando al valore di partenza. Un preset non cambia ACTIVE e i due tasti FREEZE, che si suonano dal vivo.</p>
+<div class="fig small"><img src="shots/navata-presets-it.jpg"><i>Il menu dei preset col gruppo Machines aperto.</i></div>
+<table class="w"><tr><th>Gruppo</th><th>Preset</th></tr>
+<tr><td>Voce</td><td><b>Gold Vocal Plate</b> · <b>Velvet Vocal Hall</b> · Rap Booth · Chamber Double · Long Throw</td></tr>
+<tr><td>Batteria</td><td><b>Snare Plate</b> · Live Room Kit · <b>Gated Eighties</b> · Tom Bloom</td></tr>
+<tr><td>Strumenti</td><td><b>Piano Hall</b> · Acoustic Chamber · Surf Spring · String Section</td></tr>
+<tr><td>Spazi</td><td><b>Stone Abbey</b> · Small Chapel · Studio Live Room · Wide Ambience</td></tr>
+<tr><td>Speciali</td><td>Reverse Swell · Infinite Pad · <b>Vintage Digital</b> · Lo-Fi Room</td></tr>
+<tr><td>Eco e Spectral</td><td><b>Shimmer Cathedral</b> · <b>Dub Plate Echo</b> · Vocal Throw · Slapback Room · Spectral Sweep · Spectral Wash · Dark Room</td></tr>
+<tr><td>Machines</td><td>cinque preset per ognuna delle dieci macchine storiche (hall, plate, stanze, camere, chiese, ambience, gate)</td></tr></table>
+<p class="mu">In grassetto: i preferiti del sottomenu Feliciano Chiriaco.</p>
+<h3>I tuoi preset</h3>
+<p>In fondo al menu scrivi un nome e premi <b>Salva</b>. Un preset fatto in STANZE · IR o HYBRID ricorda anche la sua stanza. Per sostituirne uno, scrivi lo stesso nome e conferma; per cancellarne uno, apri <b>I miei preset</b> e clicca ×. I tuoi preset stanno in un file condiviso: li trovi in ogni istanza e in ogni progetto.</p>
+<h3>Memorie A B C D</h3>
+<p>Quattro memorie per confrontare regolazioni sulla stessa traccia. Ogni memoria si salva da sola quando passi a un'altra. Le memorie si salvano col progetto della DAW.</p>
+
+<h2 id="multi">19. Multicanale e Ambisonics</h2>
+<p>NAVATA prende il formato dalla traccia e usa lo stesso numero di canali in ingresso e in uscita, fino a 16.</p>
+<table><tr><th>Formato</th><th>Canali</th><th>Come lavora il riverbero</th></tr>
+<tr><td>Mono · Stereo</td><td class="r">1 · 2</td><td>uno o due ingressi</td></tr>
+<tr><td>Quad · Ottofonia</td><td class="r">4 · 8</td><td>ogni canale alimenta lo spazio; le uscite sono decorrelate</td></tr>
+<tr><td>5.1 · 7.1 · 7.1.4</td><td class="r">6 · 8 · 12</td><td>l'LFE non riceve riverbero e non lo alimenta</td></tr>
+<tr><td>Ambisonics 1° · 2° · 3° ordine</td><td class="r">4 · 9 · 16</td><td>il riverbero ascolta W e risponde su tutte le componenti: un campo diffuso intorno all'ascoltatore; Width scala gli ordini alti</td></tr>
+<tr><td>Discreto</td><td class="r">fino a 16</td><td>schiere di altoparlanti, sintesi a fronte d'onda, installazioni</td></tr></table>
+<p>Il tasto nel piede mostra il formato della traccia (per esempio <b>STEREO</b> o <b>7.1.4 ATMOS BED</b>; una stella vuol dire che l'hai scelto a mano) e apre il menu dei formati e dell'<b>ordine dei canali</b>, separato per ingresso e uscita: NAVATA converte anche da un ordine all'altro.</p>
+<div class="fig small"><img src="shots/navata-io-it.jpg"><i>Il menu del formato e dell'ordine dei canali su una traccia 7.1.4.</i></div>
+<table><tr><th>Famiglia</th><th>Ordini</th></tr>
+<tr><td>Surround</td><td>SMPTE / ITU (L R C LFE Ls Rs…) · Film / Pro Tools (L C R Ls Rs LFE…) · DTS · AAC / MPEG</td></tr>
+<tr><td>Ambisonics</td><td>AmbiX (ACN / SN3D) · ACN / N3D · FuMa (B-format)</td></tr>
+<tr><td>Stereo · Quad</td><td>L R o invertito · L R Ls Rs o ad anello</td></tr>
+<tr><td>Ottofonia</td><td>coppie dal fronte al retro · anello in senso orario · anello in senso antiorario</td></tr>
+<tr><td>Discreto</td><td>da 1 a N · da N a 1</td></tr></table>
+<p>Una stanza misurata con due microfoni su una traccia multicanale: ogni uscita sente uno dei microfoni, alternandoli, così lo spazio resta largo.</p>
+
+<h2 id="daw">20. NAVATA nella DAW e su Ableton Push</h2>
+<ul>
+<li><b>Latenza: zero.</b> La convoluzione è esatta e senza latenza; l'asciutto non viene mai ritardato. Solo il ramo SPECTRAL aggiunge circa 43 ms al suo suono.</li>
+<li>La DAW sa quanto dura la coda, così i bounce offline non la tagliano.</li>
+<li>Tutti i parametri si possono <b>automatizzare</b>; quando afferri una manopola, la DAW registra l'inizio e la fine di ogni gesto.</li>
+<li>Lo stato (parametri, stanza, memorie, preset, SCOPE, ordine dei canali) si salva col progetto.</li>
+<li>NAVATA supera la validazione Audio Unit di Apple (auval) e il validatore VST3 di Steinberg.</li>
+</ul>
+<h3>Nomi e cartelle</h3>
+<table><tr><th>Formato</th><th>Nome</th></tr>
+<tr><td>Audio Unit</td><td>FCP Plugins › FCP NAVATA (<code>aufx Navt Fcpl</code>)</td></tr>
+<tr><td>VST3</td><td>FCP NAVATA, produttore FCP Plugins</td></tr></table>
+<h3>Ableton Live e Push</h3>
+<p>In Live NAVATA è in Plug-in › Audio Units (o VST3) › FCP Plugins. I parametri sono ordinati in <b>banchi da otto</b>, così Push e gli altri controller li mostrano come pagine che hanno un senso:</p>
+<table class="w"><tr><th>Banco</th><th>Gli otto comandi</th></tr>
+<tr><td>1 MAIN</td><td>Mix · Decay · Pre-Delay · Size · Type · Machine · Hybrid Blend · Output</td></tr>
+<tr><td>2 TONE</td><td>Bass · Treble · Low Cut · High Cut · Diffusion · Chorus · Attack · Width</td></tr>
+<tr><td>3 IR</td><td>Engine · IR Decay · IR Size · IR Length · IR Reverse · Hybrid Route · Early · Late</td></tr>
+<tr><td>4 EQ</td><td>EQ Low Freq · EQ Low Gain · EQ Mid Freq · EQ Mid Gain · EQ Mid Q · EQ High Freq · EQ High Gain · Era</td></tr>
+<tr><td>5 ECHO 1</td><td>Echo · Echo Route · Echo Mode · Echo Time · Echo Sync · Echo Note · Echo Feedback · Echo Level</td></tr>
+<tr><td>6 ECHO 2</td><td>Echo Low Cut · Echo High Cut · Echo Mod · Echo Drive · Echo Duck · Duck · Freeze · Active</td></tr>
+<tr><td>7 SPECTRAL 1</td><td>Spectral · Spec Pos · Spec Freeze · Spec Time · Spec Fdbk · Spec Shift · Spec Blur · Spec Level</td></tr>
+<tr><td>8 SPECTRAL 2</td><td>Spec Tilt · Spec Spray</td></tr></table>
+<p>I comandi a scelta (Type, Machine, Engine, Era, Route, Mode, Note…) mostrano i loro nomi sul display di Push, non numeri. In Live puoi anche scegliere quali parametri mostrare col tasto <b>Configure</b> del dispositivo.</p>
+<h3>Logic Pro</h3>
+<p>Audio FX › Audio Units › FCP Plugins › FCP NAVATA, come Stereo, Mono o multicanale sulle tracce surround.</p>
+<h3>REAPER</h3>
+<p>Compare come <b>VST3: FCP NAVATA (FCP Plugins)</b> e <b>AU: FCP NAVATA (FCP Plugins)</b>. Su una traccia con più di due canali, imposta il numero di canali della traccia e i pin del plug-in: NAVATA usa lo stesso numero di canali in ingresso e in uscita.</p>
+<h3>Altre DAW</h3>
+<p>Le altre DAW dovrebbero trovare NAVATA nella cartella <b>FCP Plugins</b> come qualsiasi VST3 o AU. Se qualcosa non va, scrivi a Feliciano.</p>
+
+<h2 id="keys">21. Mouse e tastiera</h2>
+<table><tr><th>Gesto</th><th>Effetto</th></tr>
+<tr><td>Trascina su/giù</td><td>gira la manopola</td></tr>
+<tr><td>Maiusc (o ⌘) + trascina</td><td>regolazione fine</td></tr>
+<tr><td>Rotella del mouse</td><td>piccoli passi; con Maiusc ancora più fini; sulla targa della macchina, la macchina dopo o prima</td></tr>
+<tr><td>Doppio clic sulla manopola</td><td>torna al valore iniziale</td></tr>
+<tr><td>Clic sul valore</td><td>scrivi un numero: "2,4", "300 ms", "8k", "-6"; "off" per i filtri, Early, Late e Duck; Invio conferma, Esc annulla</td></tr>
+<tr><td>Trascina un file sulla finestra</td><td>diventa l'impulso (Mac)</td></tr>
+<tr><td>Esc</td><td>chiude un menu aperto</td></tr>
+<tr><td>Clic sul logo</td><td>Informazioni su NAVATA</td></tr></table>
+
+<h2 id="recipes">22. Ricette</h2>
+<h3>Plate sulla voce</h3>
+<p>Preset Gold Vocal Plate. Pre-Delay 40-60 ms, Low Cut 180 Hz, Duck 3-5 dB: la plate resta dietro la voce e si apre fra le frasi. Nella pagina EQ, High -3 dB a 6 kHz tiene le esse fuori dal riverbero.</p>
+<h3>Una chiesa vera su un coro</h3>
+<p>STANZE · IR › Chiese › Chiesa parrocchiale o Navata di pietra. IR Decay ×0,8 se le parole si perdono, Early -3 dB per allontanare il coro, Mix 25-35 %.</p>
+<h3>Rullante anni 80</h3>
+<p>Preset Gated Eighties, oppure ALGORITMI › BURNLEY 82 › NON-LIN con Decay 0,3-0,5 s. Manda solo il rullante e i tom.</p>
+<h3>Una stanza misurata con una coda infinita</h3>
+<p>HYBRID, la tua stanza in STANZA, ALGO su WALTHAM 86 · HALL, route SERIAL, Blend 40 %: il primo secondo è la stanza vera, poi la coda continua quanto vuoi. Premi FREEZE per un tappeto.</p>
+<h3>Shimmer</h3>
+<p>Preset Shimmer Cathedral: SPECTRAL dopo lo spazio con Shift +12 e Feedback 60-80 %. Con Shift +7 lo shimmer sale per quinte.</p>
+
+<h2 id="faq">23. Domande frequenti</h2>
+<h4>Non sento il riverbero.</h4>
+<p>Controlla che ACTIVE sia acceso, che sia stata inserita l'email (altrimenti NAVATA lascia passare l'audio), che Mix sia sopra 0 e, in STANZE · IR, che ci sia una stanza caricata (la riga sotto l'elenco dice "Nessuna stanza caricata").</p>
+<h4>Una stanza suona troppo lunga o rimbomba.</h4>
+<p>Abbassa IR Decay o IR Length, alza Low Cut, oppure Bass sotto ×1. Nella pagina EQ taglia Low a 150-250 Hz.</p>
+<h4>Il mio file non è nell'elenco.</h4>
+<p>Mettilo in Documenti/FCP NAVATA/IR e premi la freccia circolare accanto ad APRI FILE, oppure aprilo con APRI FILE. Su Windows e Linux usa WAV o AIFF.</p>
+<h4>Il plug-in usa molta CPU.</h4>
+<p>Impulsi lunghi a 96 o 192 kHz su molti canali sono il caso più pesante. Usa un buffer audio più grande (256 campioni o più), accorcia la stanza con IR Length, oppure usa ALGORITMI, che costa molto meno. Le parti lunghe della convoluzione girano su thread separati.</p>
+<h4>La finestra è vuota su Windows.</h4>
+<p>Aggiorna Windows (componente WebView2). L'audio e i comandi della DAW funzionano lo stesso.</p>
+<h4>La DAW non trova NAVATA.</h4>
+<p>Rifai la scansione dei plug-in. Su Mac: Audio Unit in /Library/Audio/Plug-Ins/Components, VST3 in /Library/Audio/Plug-Ins/VST3. Su Windows: C:\Program Files\Common Files\VST3. Su Linux: ~/.vst3.</p>
+
+<h2 id="credits">24. Licenza, privacy, crediti e marchi</h2>
+<p><b>FCP NAVATA</b> · idea, sviluppo e suono di Feliciano Chiriaco (Feliciano Chiriaco Plugins), con MID SIDE APS. Software libero e open source con licenza <b>GNU Affero General Public License versione 3</b> (AGPL-3.0-only): puoi usarlo per qualsiasi scopo, anche per uscite commerciali, studiarlo e condividerlo; se lo modifichi e lo distribuisci, le tue modifiche vanno rilasciate con la stessa licenza, mantenendo i crediti. Il codice sorgente si scarica dalla pagina di NAVATA.</p>
+<p><b>Privacy.</b> NAVATA manda solo l'email, un codice casuale del computer, la versione, il sistema operativo e la lingua, per registrare l'uso e controllare le donazioni. Audio, impulsi e misure non lasciano mai il computer. L'email entra nella mailing list di FCP; ogni email ha il collegamento per disiscriversi.</p>
+<p><b>Sostegno.</b> NAVATA è gratuito e completo. Donazione consigliata a MID SIDE APS: 20 € per NAVATA, 30 € in una volta per tutto il software FCP. Una donazione toglie solo l'attesa di 8 secondi della finestra di sostegno.</p>
+<p><b>La libreria.</b> Tutti i 34 spazi della libreria NAVATA sono fatti da NAVATA (stanze calcolate, registrazioni degli algoritmi di NAVATA, texture disegnate). Fanno parte di NAVATA e si possono usare nella tua musica senza limiti.</p>
+<h3>Le macchine e i loro marchi</h3>
+<p>Le dieci macchine storiche sono algoritmi originali di NAVATA, il cui carattere è stato tarato su misure di risposte di riferimento dei programmi classici di queste unità (tempo di riverbero per banda, primo decadimento, inizio, banda). Non contengono codice, campioni né risposte all'impulso degli originali. NAVATA non è affiliato a nessuno di questi produttori, né approvato o sponsorizzato da loro.</p>
+<table class="w"><tr><th>Macchina NAVATA</th><th>Ispirata al suono di</th></tr>
+<tr><td>LAHR 76</td><td>EMT 250 (1976)</td></tr>
+<tr><td>WALTHAM 78</td><td>Lexicon 224 (1978) e 224XL</td></tr>
+<tr><td>TOKYO 81</td><td>Sony DRE-2000 (1981)</td></tr>
+<tr><td>BURNLEY 82</td><td>AMS RMX16 (1982)</td></tr>
+<tr><td>FERRY 82</td><td>Eventide SP2016 (1982)</td></tr>
+<tr><td>MUNICH 82</td><td>Quantec QRS (1982)</td></tr>
+<tr><td>WALTHAM 86</td><td>Lexicon 480L (1986)</td></tr>
+<tr><td>FERRY 86</td><td>Eventide H3000 (1986) e H3500</td></tr>
+<tr><td>AARHUS 00</td><td>TC Electronic System 6000 (2000)</td></tr>
+<tr><td>ASHLAND 07</td><td>Bricasti Design M7 (2007)</td></tr></table>
+<p class="mu">EMT, Lexicon, Sony, AMS, Eventide, Quantec, TC Electronic e Bricasti Design sono marchi dei rispettivi proprietari. Sono nominati qui solo per descrivere il suono che ha ispirato ogni macchina.</p>
+<p>Componenti di terze parti: Steinberg VST3 SDK (MIT), Microsoft WebView2 SDK su Windows (BSD-3); nell'app NAVATA, miniaudio (pubblico dominio / MIT-0).</p>
+<p class="mu">Contatti e novità: felicianochiriaco.it · Pagina di NAVATA: felicianochiriaco.it/software-navata.html</p>
+
+<h2 id="history">25. Storia delle versioni</h2>
+<table><tr><th>Versione</th><th>Data</th><th>Novità</th></tr>
+<tr><td>1.0.0</td><td class="r">dicembre 2026</td><td>Prima uscita: ALGORITMI con nove tipi e undici macchine, STANZE · IR con la libreria NAVATA di 34 spazi e le tue misure, HYBRID, EQ d'ingresso, ECHO, SPECTRAL, circa 80 preset, multicanale fino al 7.1.4 e all'Ambisonics di terzo ordine, NAVATA SCOPE, banchi per Ableton Push. AU e VST3 per macOS; VST3 Beta per Windows e Linux.</td></tr></table>
+</body></html>

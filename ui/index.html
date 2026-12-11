@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FCP NAVATA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- FCP NAVATA - pannello del riverbero (plugin e app). Unita' rack in pietra scura con incisioni dorate:
+     display con il decadimento per bande, tipi di riverbero o stanze misurate, manopole per sezioni.
+     Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only -->
+<div id="stage"><div id="rack">
+  <div class="unit" id="u1">
+    <div class="ear left"><i class="screw"></i><i class="screw"></i></div>
+    <div class="ear right"><i class="screw"></i><i class="screw"></i></div>
+    <div class="face">
+      <header>
+        <div class="brand" id="brand"><div class="logo"><img src="symbol.svg" alt=""><b>NAVATA</b></div><span>FELICIANO CHIRIACO PLUGINS</span></div>
+        <div class="plate" id="presetPlate"><button class="arrow" data-step="-1">&#9664;</button><div class="pname" id="presetName">Init</div><button class="arrow" data-step="1">&#9654;</button></div>
+        <div class="mem" id="mem"></div>
+        <div class="levels" id="levels"></div>
+        <div class="power" id="sw-active"></div>
+      </header>
+      <section class="display">
+        <div class="left">
+          <div class="engsel" id="engSel"></div>
+          <div class="hsel" id="hybSel"><button class="hv" data-v="room"></button><button class="hv" data-v="algo"></button></div>
+          <div class="mplate" id="mplate"></div>
+          <div class="types" id="types"></div>
+          <div class="rooms" id="rooms">
+            <div class="rbar"><b id="roomsTitle">ROOMS</b><input id="rsearch" type="search" spellcheck="false" autocomplete="off"><span class="sp"></span><button class="tiny" id="loadFile">LOAD FILE</button><button class="tiny" id="refresh" title="">&#8635;</button></div>
+            <div class="rlist" id="rlist"></div>
+            <div class="rinfo" id="rinfo"></div>
+          </div>
+        </div>
+        <div class="right">
+          <canvas id="art"></canvas>
+          <canvas id="curve"></canvas>
+          <div class="readout" id="readout"></div>
+          <div class="erasel" id="eraSel"></div>
+          <div class="freeze" id="freezeBox"></div>
+        </div>
+      </section>
+      <nav class="pages" id="pages"></nav>
+      <section class="controls page on" id="controls" data-page="space"></section>
+      <section class="controls page" id="pgIr" data-page="ir"></section>
+      <section class="controls page" id="pgEq" data-page="eq"></section>
+      <section class="controls page" id="pgEcho" data-page="echo"></section>
+      <section class="controls page" id="pgSpec" data-page="spec"></section>
+      <footer>
+        <span class="maker"><svg class="fcpbadge" viewBox="-2 -2 540 226" aria-label="FCP"><defs><mask id="fcpm" maskUnits="userSpaceOnUse" x="-40" y="-40" width="620" height="300"><rect x="-40" y="-40" width="620" height="300" fill="#fff"/><rect x="-40" y="95" width="620" height="11" fill="#000"/></mask></defs><g mask="url(#fcpm)" fill="none" stroke="currentColor" stroke-width="44"><path d="M22 200V22H140M22 108H120"/><path d="M152.2 42A78 78 0 1 0 152.2 158" transform="translate(168 0)"/><path d="M22 200V22H92A43 43 0 0 1 92 108H22" transform="translate(360 0)"/></g></svg>ROOM MEASUREMENT REVERB</span>
+        <span id="help">&nbsp;</span>
+        <span class="fright"><button id="ioBtn" class="tiny io"></button><button id="scopeBtn" class="tiny">SCOPE</button><button id="langBtn" class="tiny lang"></button><span id="ver">NAVATA 1.0</span></span>
+      </footer>
+    </div>
+  </div>
+  <div class="unit" id="u2">
+    <div class="ear left"><i class="screw"></i></div>
+    <div class="ear right"><i class="screw"></i></div>
+    <div class="face">
+      <div class="scctl">
+        <div class="sctitle"><img src="symbol.svg" alt="">NAVATA<b>SCOPE</b></div>
+        <div id="scopeSel"></div>
+        <div class="srcsel" id="scopeSrc"></div>
+        <div class="scinfo" id="scopeInfo"></div>
+      </div>
+      <div class="screen"><canvas id="scope" width="1868" height="424"></canvas></div>
+    </div>
+  </div>
+</div></div>
+<div id="tip"></div>
+<script src="presets-data.js"></script>
+<script src="art.js"></script>
+<script src="scope.js"></script>
+<script src="app.js"></script>
+<script src="about.js"></script>
+</body>
+</html>

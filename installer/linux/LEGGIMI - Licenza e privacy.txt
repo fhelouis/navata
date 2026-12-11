@@ -1,0 +1,57 @@
+FCP NAVATA 1.0 · Licenza e privacy
+==================================
+
+FCP NAVATA e' un riverbero con due anime. STANZE · IR e' un riverbero a convoluzione con una
+libreria di spazi misurati e ricostruiti da NAVATA (sale, chiese, studi, camere, lastre, molle) e
+qualsiasi risposta all'impulso che carichi o misuri tu. ALGORITMI e' un riverbero algoritmico con
+nove tipi e undici caratteri MACHINE: quello di NAVATA e dieci ispirati ai
+riverberi digitali classici. HYBRID suona insieme
+una stanza e un algoritmo. Sezioni EQ, ECHO e SPECTRAL, fino a 16 canali (7.1.4 e Ambisonics
+di 3° ordine), memorie A-D, preset di fabbrica e i misuratori NAVATA SCOPE.
+L'app NAVATA misura uno spazio vero: suona uno sweep nelle casse, lo registra con i tuoi
+microfoni e calcola la risposta all'impulso, pronta nel plugin.
+
+INSTALLAZIONE
+Estrai l'archivio (doppio clic, oppure nel terminale:  tar xzf <archivio>.tar.gz ), poi nella
+cartella estratta lancia:  ./install.sh
+Copia il plugin VST3 in ~/.vst3 (la cartella che REAPER, Bitwig, Ardour e le altre DAW controllano).
+Non scrive niente fuori dalla tua cartella home. Per toglierlo:  ./install.sh --uninstall
+L'app NAVATA (misura uno spazio) e' il file FCP-NAVATA-*.AppImage in questa cartella: si avvia da
+sola, non serve installarla (clic destro > Proprieta' > Permessi > "Consenti l'esecuzione come
+programma", oppure  chmod +x *.AppImage ). Su alcune distribuzioni serve libfuse2
+(Ubuntu/Debian: sudo apt install libfuse2).
+Su Linux il plugin mostra i controlli della DAW (tutti i parametri, automatizzabili); la finestra
+di NAVATA arriva in una prossima versione. Per usare uno spazio misurato, carica il suo ir.wav.
+LA TUA EMAIL SU LINUX: il plugin non ha una finestra per scriverla, quindi usa l'email che hai dato
+all'app NAVATA (o a FCP Factory o FCP PRECISION). Avvia una volta l'app NAVATA e inserisci l'email.
+Senza email il plugin lascia passare l'audio senza toccarlo.
+
+LICENZA
+FCP NAVATA e' software libero e open source, distribuito con la GNU Affero General Public
+License versione 3 (AGPL-3.0-only). Testo completo: LICENSE.txt dentro il plugin
+(Contents/Resources) e https://www.gnu.org/licenses/agpl-3.0.html.
+Puoi usarlo per qualsiasi scopo, anche per uscite commerciali, senza limiti di tempo e senza
+funzioni bloccate. Se lo modifichi e lo distribuisci (o lo offri in rete), devi rilasciare le
+modifiche con la stessa licenza e mantenere i crediti a Feliciano Chiriaco Plugins.
+Le donazioni sono libere (20 € per NAVATA, tutti i software FCP 30 €, all'associazione MID SIDE APS) e non
+sbloccano niente: sostengono lo sviluppo e nascondono la finestra di sostegno.
+I componenti di terzi mantengono le loro licenze (testi dentro il plugin, Contents/Resources):
+VST3 SDK di Steinberg (MIT), WebView2 SDK di Microsoft (BSD-3, solo Windows); l'app usa
+Electron (MIT) e miniaudio (MIT-0).
+Il software e' fornito "cosi' com'e'", senza garanzie di alcun tipo.
+
+LA TUA EMAIL E I TUOI DATI
+Chi: Feliciano Chiriaco (Feliciano Chiriaco Plugins, felicianochiriaco.it) e' il titolare
+di questi dati. Contatto: felicianochiriaco[at]gmail.com
+Cosa: al primo avvio il plugin (e l'app) chiede la tua email. Con essa invia: l'email, un codice casuale
+di questo computer (non legato all'hardware), la versione e il sistema operativo.
+Nient'altro: il tuo audio e le tue misure non lasciano mai il computer.
+Perche': per sapere chi usa il software, riconoscere chi sostiene (donazioni) e mandarti
+le novita' sulle nuove versioni (mailing list).
+Dove: in un foglio Google privato di Feliciano Chiriaco (Google come fornitore).
+La tua email non viene mai venduta ne' data a terzi.
+Mailing list: puoi disiscriverti in ogni momento con il link in fondo a ogni email.
+I tuoi diritti: puoi chiedere di vedere, correggere o cancellare i tuoi dati scrivendo al
+contatto qui sopra. Senza internet il software funziona lo stesso e invia l'email piu' tardi.
+
+(c) 2026 Feliciano Chiriaco Plugins · https://felicianochiriaco.it/software-navata.html
