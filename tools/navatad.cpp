@@ -151,6 +151,7 @@ private:
     float pinkAmp_ = 0;
     double pk_[7] = {0, 0, 0, 0, 0, 0, 0};
     std::mt19937 rng_{1234};
+    int simRun_ = 0;   // misure simulate: ogni misura e' una posizione un po' diversa (coda e arrivo)
     SweepParams sp_;
 
     static void cb(ma_device* d, void* out, const void* in, ma_uint32 frames) {
@@ -390,7 +391,7 @@ private:
         for (size_t m = 0; m < mics_.size(); ++m) {
             std::vector<float> acc(total_, 0.0f);
             for (size_t s = 0; s < signal_.size(); ++s) {
-                auto room = demoRoom(sp_.fs, unsigned(100 + 10 * s + m), 12.0 + 2.5 * double(m) + 4.0 * double(s), 8.0);
+                auto room = demoRoom(sp_.fs, unsigned(100 + 10 * s + m + 1000 * simRun_), 12.0 + 2.5 * double(m) + 4.0 * double(s) + 9.0 * simRun_, 8.0);
                 auto y = convolve(signal_[s], room);
                 for (size_t i = 0; i < total_; ++i) acc[i] += 0.25f * y[i];
             }
@@ -399,6 +400,7 @@ private:
             rec_[m] = std::move(acc);
         }
         inCh_ = int(mics_.size());
+        ++simRun_;
         for (size_t pos = 0; pos < total_ && !abort_; pos += size_t(sp_.fs * 2.0)) {
             for (size_t m = 0; m < mics_.size(); ++m) {
                 float pk = 0;

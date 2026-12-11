@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('navata', {
   loadSettings: () => ipcRenderer.invoke('nv-settings-load'),
   saveSettings: data => ipcRenderer.invoke('nv-settings-save', data),
   measureDir: (root, place, position) => ipcRenderer.invoke('nv-measure-dir', root, place, position),
+  placeReports: dir => ipcRenderer.invoke('nv-place-reports', dir),
   chooseDir: start => ipcRenderer.invoke('nv-choose-dir', start),
   openWav: () => ipcRenderer.invoke('nv-open-wav'),
   saveWav: suggested => ipcRenderer.invoke('nv-save-wav', suggested),

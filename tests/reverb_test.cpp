@@ -14,6 +14,8 @@
 #include "navata/Convolver.h"
 #include "navata/Effects.h"
 #include "navata/Fft.h"
+#include "navata/Jnd.h"
+#include "navata/Measure.h"
 #include "navata/Library.h"
 #include "navata/Reverb.h"
 
@@ -566,6 +568,81 @@ static void testLibrary() {
     check(last > first * 30 && pk > size_t(1.5 * kFs), "REVERSE: la coda cresce e finisce sul picco (" + f2(double(pk) / kFs) + " s)");
 }
 
+// JND: la libreria e le MACHINES contate in differenze udibili (vedi engine/src/Jnd.cpp e docs/JND.md)
+static Single singleOf(const std::vector<float>& h) {
+    MeasureResult r = analyzeIr({h}, kFs);
+    return r.pairs.empty() ? Single() : r.pairs[0].single;
+}
+static void testJnd() {
+    std::printf("\nJND (la piu' piccola differenza udibile)\n");
+    // valori della norma e delle ricerche
+    check(std::fabs(jndOf(jT, 2.0) - 0.1) < 1e-9 && jndOf(jC80, -3) == 1.0 && jndOf(jD50, 40) == 5.0, "JND: T 5 %, C80 1 dB, D50 5 punti");
+    check(jndOf(jTs, 60) == 10.0 && std::fabs(jndOf(jTs, 300) - 25.5) < 1e-9, "JND di Ts: 10 ms, 8,5 % negli spazi grandi (300 ms -> 25,5 ms)");
+    check(jndOf(jDrr, 0) == 2.0 && jndOf(jDrr, 20) == 6.0 && jndOf(jDrr, -10) == 6.0 && std::fabs(jndOf(jDrr, 15) - 4.0) < 1e-9, "JND del DRR: 2 dB fra 0 e +10, 6 dB a -10 e +20");
+    // libreria: la stanza calcolata contro quella prevista, e le stanze fra loro
+    struct One { std::string id, cat; Single s; double pred; };
+    std::vector<One> lib;
+    double worstPred = 0;
+    std::string worstPredId;
+    for (const auto& it : libraryItems()) {
+        std::string e;
+        auto ir = loadIr("navata:" + it.id, e);
+        if (!ir || ir->ch.empty()) continue;
+        One o{it.id, it.cat, singleOf(ir->ch[0]), it.rtPredicted};
+        if (o.pred > 0.2 && o.s.ok[jT]) {
+            const double n = std::fabs(o.s.v[jT] - o.pred) / jndOf(jT, o.pred);
+            if (n > worstPred) { worstPred = n; worstPredId = it.id; }
+        }
+        lib.push_back(o);
+    }
+    check(worstPred < 1.0, "stanze: il T calcolato sta entro 1 JND da quello previsto da Eyring (peggiore " + worstPredId + " " + f2(worstPred) + " JND)");
+    int same = 0, pairs = 0;
+    double closest = 1e9;
+    std::string closestPair;
+    for (size_t i = 0; i < lib.size(); ++i)
+        for (size_t j = i + 1; j < lib.size(); ++j) {
+            ++pairs;
+            int w = -1;
+            const double d = jndDistance(lib[i].s, lib[j].s, &w);
+            if (d < 1.0) { ++same; std::printf("      uguali all'orecchio: %s / %s (%.2f JND)\n", lib[i].id.c_str(), lib[j].id.c_str(), d); }
+            if (d < closest) { closest = d; closestPair = lib[i].id + " / " + lib[j].id + " (" + jndKey(w) + ")"; }
+        }
+    check(same == 0, "libreria: ogni coppia di risposte differisce di almeno 1 JND (" + std::to_string(pairs) + " coppie, le piu' vicine " +
+                         closestPair + " " + f2(closest) + " JND)");
+    // MACHINES: due macchine sono "la stessa" solo se non si distinguono su nessun tipo (stesso Decay). Su un tipo
+    // solo possono essere vicine quanto lo sono le macchine vere a cui sono tarate: lo si stampa come informazione
+    // (restano diverse per modulazione e grana, che questi parametri non misurano).
+    const Layout st = layoutFor(2);
+    const int types[] = {tHall, tPlate, tRoom, tChamber, tChurch};
+    std::vector<std::vector<Single>> ms;
+    for (int t : types) {
+        ms.emplace_back();
+        for (int m = 0; m < kNumMachines; ++m) {
+            RevParams p;
+            p[rEngine] = kAlgo; p[rType] = t; p[rMachine] = m;
+            ms.back().push_back(singleOf(impulse(p, st, 8)[0]));
+        }
+    }
+    int mPairs = 0, close = 0;
+    double weakest = 1e9;
+    std::string weakestPair;
+    for (int a = 0; a < kNumMachines; ++a)
+        for (int b = a + 1; b < kNumMachines; ++b) {
+            ++mPairs;
+            double best = 0;
+            std::string where;
+            for (size_t ti = 0; ti < ms.size(); ++ti) {
+                int w = -1;
+                const double d = jndDistance(ms[ti][size_t(a)], ms[ti][size_t(b)], &w);
+                if (d < 1.0) { ++close; std::printf("      vicine su %s: %s / %s (%.2f JND)\n", typeName(types[ti]), machineName(a), machineName(b), d); }
+                if (d > best) { best = d; where = std::string(typeName(types[ti])) + ", " + jndKey(w); }
+            }
+            if (best < weakest) { weakest = best; weakestPair = std::string(machineName(a)) + " / " + machineName(b) + " (" + where + ")"; }
+        }
+    check(weakest >= 1.0, "MACHINES: ogni coppia si distingue di almeno 1 JND su almeno un tipo (" + std::to_string(mPairs) + " coppie, la piu' debole " +
+                              weakestPair + " " + f2(weakest) + " JND; " + std::to_string(close) + " casi vicini su un tipo solo)");
+}
+
 int main() {
     testFft();
     testConvolver();
@@ -573,6 +650,7 @@ int main() {
     testFormats();
     testIr();
     testLibrary();
+    testJnd();
     testEq();
     testEcho();
     testSpectral();

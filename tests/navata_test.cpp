@@ -168,6 +168,32 @@ int main() {
     }
     check(r.pairs[0].repsRejected.size() == 1 && r.pairs[0].repsRejected[0] == 1, "la ripetizione col colpo è scartata (mic 0)");
     check(r.pairs[1].repsRejected.empty(), "mic 1: nessuna ripetizione scartata");
+    // JND: le ripetizioni tenute coincidono (il colpo e' gia' scartato), numeri unici nel rapporto
+    for (int m = 0; m < 2; ++m)
+        check(r.pairs[size_t(m)].repJnd >= 0 && r.pairs[size_t(m)].repJnd < 1.0, "mic " + std::to_string(m) + ": ripetizioni uguali all'orecchio (" +
+                                                                         std::to_string(r.pairs[size_t(m)].repJnd) + " JND)");
+    check(r.pairs[0].single.ok[jT] && std::fabs(r.pairs[0].single.v[jT] / (0.5 * (kRt[4] + kRt[5])) - 1) < 0.05, "numero unico T (500 Hz-1 kHz) " +
+                                                                         std::to_string(r.pairs[0].single.v[jT]) + " s");
+    {
+        // due ripetizioni, la seconda in una stanza con la coda piu' lunga del 10 % circa (aria o temperatura cambiate)
+        SweepParams p2 = p;
+        p2.reps = 2;
+        auto play2 = speaker(makeTestSignal(p2, 0));
+        for (auto& v : play2) v *= 0.25f;
+        auto irLong = ir0;
+        for (size_t i = 0; i < irLong.size(); ++i) irLong[i] *= float(std::exp(0.15 * double(i) / kFs));
+        auto a = convolve(play2, ir0), b = convolve(play2, irLong);
+        a.resize(p2.totalLen()); b.resize(p2.totalLen());
+        for (size_t i = p2.start(0, 1); i < a.size(); ++i) a[i] = b[i];
+        std::mt19937 rng(9);
+        std::normal_distribution<double> g(0, 1e-4);
+        for (auto& v : a) v += float(g(rng));
+        MeasureResult rr = analyzeRecording({a}, p2);
+        bool flagged = false;
+        for (const auto& c : rr.checks) if (c.code == "reps-jnd" && c.severity == 1) flagged = true;
+        check(rr.pairs[0].repJnd > 1.0 && flagged, "ripetizioni diverse oltre la JND: segnalato (" + std::to_string(rr.pairs[0].repJnd) + " JND, " +
+                                                       jndKey(rr.pairs[0].repJndParam) + ")");
+    }
     check(std::fabs(r.pairs[1].delayMs - r.pairs[0].delayMs - 2.5) < 0.1, "differenza di arrivo fra i microfoni 2,5 ms (" + std::to_string(r.pairs[1].delayMs - r.pairs[0].delayMs) + ")");
     {
         // coda ricostruita: IR con rumore forte, la coda pulita deve seguire la vera sotto il rumore (1 kHz)

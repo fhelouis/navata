@@ -45,6 +45,11 @@ vengono dopo. Obiettivo immediato: misurare l'abbazia di San Marco in Lamis a in
   utilizzabile, da rifare. Consigli per la misura dopo: sweep, silenzio e ripetizioni ricavati dal riverbero più lungo
   e dall'INR.
 
+- **JND** (`engine/src/Jnd.cpp`, dettagli e fonti in `docs/JND.md`): ogni differenza fra due risposte si conta nella
+  più piccola differenza udibile (ISO 3382-1: T ed EDT 5 %, C50/C80 1 dB, D50 0,05; Ts 10 ms o l'8,5 % negli spazi grandi;
+  DRR 2-6 dB). Nel report: numeri unici e JND per coppia, ripetizioni confrontate (`reps-jnd`); nell'app: confronto fra
+  le posizioni dello stesso luogo; `navata compare A.wav B.wav`; prove su libreria e MACHINES.
+
 ## Cartelle
 
 | Cartella | Cosa c'è |
@@ -119,6 +124,9 @@ crescenti (fino a ~400 ms) per le hall che crescono piano; il profilo `erLead` a
   Programmi, VST3 in File comuni, README, FCP Factory), `.tar.gz` per Linux (AppImage, VST3, `install.sh`, README,
   FCP Factory). Link di Drive in `installer/drive-links.json`.
 - Sito e FCP Factory: `tools/sito-navata.py` e `tools/factory-navata.py` (si possono rilanciare).
+- Ripubblicata il 2026-12-11, sempre 1.0.0: JND (misura, app, prove) e MACHINES ritarate sui riferimenti (`docs/JND.md`).
+  Pacchetti rifatti con `tools/cross-build.sh` e lo script di rilascio, caricati su Drive con gli stessi link
+  (`python3 -I installer/aggiorna-drive.py`, MD5 verificato e scritto in `installer/drive-links.json`).
 - Manuale: per ogni macchina "ispirato al suono di …" con anno e marchi dei proprietari solo nella parte legale.
 
 ## Convoluzione, HYBRID e libreria NAVATA (2026-12-10)

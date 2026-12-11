@@ -6,6 +6,8 @@
 //       --same: registrazione allineata al campione 0 del segnale di prova (stessa scheda)
 //   navata simulate CARTELLA [opzioni dello sweep] [--mics 2]
 //       misura completa su una chiesa simulata (per provare tutto senza scheda)
+//   navata compare A.wav B.wav
+//       due risposte all'impulso (due posizioni, due stanze): le differenze dei parametri contate in JND
 // Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
 #include <cmath>
 #include <cstdio>
@@ -24,12 +26,25 @@ static void usage() {
     std::puts("FCP NAVATA - misura delle stanze con lo sweep esponenziale di Angelo Farina\n"
               "  navata sweep OUT.wav [--T 15 --gap 8 --reps 3 --sources 1 --fs 48000 --level -12]\n"
               "  navata analyze REC.wav [--external|--same|--impulses|--ir] [opzioni dello sweep] [--out CARTELLA]\n"
-              "  navata simulate CARTELLA [opzioni dello sweep] [--mics 2]");
+              "  navata simulate CARTELLA [opzioni dello sweep] [--mics 2]\n"
+              "  navata compare A.wav B.wav   (differenze in JND, la piu' piccola differenza udibile)");
 }
 
 static const char* verdictName(int v) {
     static const char* n[] = {"ottima", "buona", "utilizzabile", "da rifare"};
     return n[std::min(3, std::max(0, v))];
+}
+
+static const char* jndWord(double n) {
+    static const char* w[] = {"non si sente", "al limite, si sente in A/B", "si sente"};
+    return w[jndClass(n)];
+}
+
+static void printSingle(const Single& v) {
+    std::printf("  numeri unici (500 Hz-1 kHz):");
+    for (int q = 0; q < kJndParams; ++q)
+        if (v.ok[q]) std::printf("  %s %.*f %s", jndKey(q), q == jD50 || q == jTs ? 0 : q <= jT8k ? 2 : 1, v.v[q], jndUnit(q));
+    std::printf("\n");
 }
 
 static void printResult(const MeasureResult& r) {
@@ -43,6 +58,9 @@ static void printResult(const MeasureResult& r) {
             std::printf("  %5s  %5.2f  %5.2f  %5.2f  %5.1f  %5.1f  %5.1f\n", bandName(b), q.edtValid ? q.edt : 0.0, q.t20Valid ? q.t20 : 0.0,
                         q.t30Valid ? q.t30 : 0.0, q.c80, q.d50, q.fit.ok ? q.fit.inr : 0.0);
         }
+        printSingle(p.single);
+        if (p.repJnd >= 0)
+            std::printf("  ripetizioni: differenza piu' grande %.2f JND (%s): %s\n", p.repJnd, jndKey(p.repJndParam), jndWord(p.repJnd));
     }
     std::printf("\nControlli:\n");
     for (const auto& c : r.checks)
@@ -56,6 +74,27 @@ static void printResult(const MeasureResult& r) {
 int main(int argc, char** argv) {
     if (argc < 3) { usage(); return 1; }
     const std::string cmd = argv[1], path = argv[2];
+    if (cmd == "compare") {
+        if (argc < 4) { usage(); return 1; }
+        WavData a, b;
+        std::string e;
+        if (!readWav(argv[2], a, e) || !readWav(argv[3], b, e)) { std::fprintf(stderr, "%s\n", e.c_str()); return 1; }
+        MeasureResult ra = analyzeIr(a.ch, a.sampleRate), rb = analyzeIr(b.ch, b.sampleRate);
+        const size_t n = std::min(ra.pairs.size(), rb.pairs.size());
+        double worst = 0;
+        for (size_t i = 0; i < n; ++i) {
+            std::printf("\nCanale %zu\n  parametro      A          B        JND     differenza\n", i + 1);
+            for (const auto& it : jndCompare(ra.pairs[i].single, rb.pairs[i].single)) {
+                if (!it.ok) { std::printf("  %-6s        —          —                 non misurabile\n", jndKey(it.param)); continue; }
+                const int d = it.param == jD50 || it.param == jTs ? 0 : it.param <= jT8k ? 2 : 1;
+                std::printf("  %-6s  %8.*f %-2s %8.*f %-2s %6.*f   %5.2f JND  %s\n", jndKey(it.param), d, it.a, jndUnit(it.param), d, it.b,
+                            jndUnit(it.param), d + 1, it.jnd, it.n, jndWord(it.n));
+                worst = std::max(worst, it.n);
+            }
+        }
+        std::printf("\nDifferenza piu' grande: %.2f JND (%s)\n", worst, jndWord(worst));
+        return 0;
+    }
     SweepParams p;
     std::string mode = "external", out;
     int mics = 2;

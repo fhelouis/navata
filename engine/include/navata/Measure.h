@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "navata/Acoustics.h"
+#include "navata/Jnd.h"
 
 namespace navata {
 
@@ -36,10 +37,11 @@ std::vector<float> makeSweep(const SweepParams& p);
 std::vector<float> makeTestSignal(const SweepParams& p, int source);
 
 struct Check {
-    std::string code;      // vedi Measure.cpp: clip, low-level, hot-level, noise, inr-low, inr-ok, rep-rejected, reps-differ, distortion, no-signal, drift
+    std::string code;      // vedi Measure.cpp: clip, low-level, hot-level, noise, inr-low, inr-ok, rep-rejected, reps-differ, reps-jnd, distortion, no-signal, drift
     int severity = 0;      // 0 informazione, 1 attenzione, 2 da rifare
     int source = -1, mic = -1, rep = -1;
     double value = 0;
+    int param = -1;        // per reps-jnd: il parametro che cambia di piu' (JndParam)
 };
 
 struct PairResult {
@@ -55,6 +57,10 @@ struct PairResult {
     Params broadband;
     std::vector<Params> bands;        // kBands
     double lengthSec = 0;             // lunghezza dell'IR pulita
+    double drrDb = 0;                 // rapporto diretto/riverbero a banda larga (dalla IR pulita)
+    Single single;                    // numeri unici ISO 3382-1 (500 Hz-1 kHz) per i confronti in JND
+    double repJnd = -1;               // differenza piu' grande fra le ripetizioni tenute, in JND (-1 = una sola)
+    int repJndParam = -1;
 };
 
 struct MeasureOptions {

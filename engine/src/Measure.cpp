@@ -84,6 +84,17 @@ double midInr(const PairResult& p) {
     return n ? s / n : (p.broadband.fit.ok ? p.broadband.fit.inr : 0.0);
 }
 
+// Numeri unici di una sola ripetizione (parte lineare della deconvoluzione).
+Single repSingle(const std::vector<double>& full, size_t lin, double fs) {
+    std::vector<float> h(std::min(lin, full.size()));
+    for (size_t i = 0; i < h.size(); ++i) h[i] = float(full[i]);
+    const size_t t0 = onsetIndex(h);
+    auto bands = octaveSplit(h, fs);
+    std::vector<Params> q(kBands);
+    for (int b = 2; b <= 8; ++b) q[size_t(b)] = analyze(bands[size_t(b)], t0, fs);
+    return singleNumbers(q, directToReverberant(h, t0, fs));
+}
+
 // Parte comune: taglio, analisi, coda ricostruita, normalizzazione, controlli finali e consigli.
 // irs: una risposta per coppia, tutte sulla stessa linea del tempo.
 void finish(MeasureResult& r, std::vector<std::vector<float>> irs, const MeasureOptions& opt, bool trim) {
@@ -110,6 +121,8 @@ void finish(MeasureResult& r, std::vector<std::vector<float>> irs, const Measure
         for (int b = 0; b < kBands; ++b) pr.bands[b] = analyze(bands[b], t0, fs);
         Rebuilt rb = rebuildTail(h, t0, fs);
         pr.lengthSec = rb.lengthSec;
+        pr.drrDb = directToReverberant(rb.h, t0, fs);
+        pr.single = singleNumbers(pr.bands, pr.drrDb);
         maxLen = std::max(maxLen, rb.h.size());
         r.irRaw.push_back(std::move(h));
         r.irClean.push_back(std::move(rb.h));
@@ -316,6 +329,23 @@ MeasureResult analyzeRecording(const std::vector<std::vector<float>>& rec, const
                 if (p.reps == 2 && spread[0] > -25.0) addCheck(r, "reps-differ", 1, s, int(m), -1, spread[0]);
             }
             pr.repsUsed = int(keep.size());
+            // le ripetizioni tenute, confrontate in JND: dice quanto la misura si ripete rispetto a cio' che si sente
+            if (keep.size() >= 2) {
+                std::vector<Single> one;
+                for (int k : keep) one.push_back(repSingle(full[size_t(k)], lin, fs));
+                double worst = 0;
+                int which = -1;
+                for (size_t i = 0; i < one.size(); ++i)
+                    for (size_t j = i + 1; j < one.size(); ++j) {
+                        int w = -1;
+                        const double d = jndDistance(one[i], one[j], &w);
+                        if (d > worst) { worst = d; which = w; }
+                    }
+                pr.repJnd = worst;
+                pr.repJndParam = which;
+                addCheck(r, "reps-jnd", worst > 1.0 ? 1 : 0, s, int(m), -1, worst);
+                r.checks.back().param = which;
+            }
             double sp = 0;
             for (int k : keep) sp += std::pow(10.0, spread[size_t(k)] / 10.0);
             pr.repSpreadDb = toDb(sp / double(std::max<size_t>(1, keep.size())));
@@ -542,6 +572,19 @@ std::string resultJson(const MeasureResult& r) {
         j.num("h2", p.h2Db); j.num("h3", p.h3Db);
         j.num("repsUsed", p.repsUsed); j.num("repSpread", p.repSpreadDb);
         j.num("length", p.lengthSec);
+        j.num("drr", p.drrDb);
+        // numeri unici (ISO 3382-1, 500 Hz-1 kHz) e la JND di ognuno attorno al suo valore: l'app confronta le posizioni
+        j.begin("single");
+        for (int q = 0; q < kJndParams; ++q) {
+            if (p.single.ok[q]) j.num(jndKey(q), p.single.v[q]);
+            else j.raw(jndKey(q), "null");
+        }
+        j.end();
+        j.begin("jnd");
+        for (int q = 0; q < kJndParams; ++q) j.num(jndKey(q), jndOf(q, p.single.v[q]));
+        j.end();
+        j.num("repJnd", p.repJnd);
+        j.text("repJndParam", jndKey(p.repJndParam));
         j.beginArray("noiseBands");
         for (double v : p.noiseBandDb) j.num(nullptr, v);
         j.endArray();
@@ -578,6 +621,7 @@ std::string resultJson(const MeasureResult& r) {
         j.begin();
         j.text("code", c.code); j.num("sev", c.severity);
         j.num("source", c.source); j.num("mic", c.mic); j.num("rep", c.rep); j.num("value", c.value);
+        if (c.param >= 0) j.text("param", jndKey(c.param));
         j.end();
     }
     j.endArray();

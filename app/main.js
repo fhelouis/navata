@@ -104,6 +104,28 @@ ipcMain.handle('nv-measure-dir', (e, root, place, position) => {
   for (let n = 2; fs.existsSync(d); n++) d = base + ' ' + n;
   return d;
 });
+// Le altre misure dello stesso luogo (cartelle sorelle con report.json), per i confronti in JND fra le posizioni.
+ipcMain.handle('nv-place-reports', (e, dir) => {
+  const out = [];
+  try {
+    const parent = path.dirname(String(dir || '')), self = path.resolve(String(dir || ''));
+    for (const name of fs.readdirSync(parent)) {
+      const d = path.join(parent, name);
+      if (path.resolve(d) === self) continue;
+      const f = path.join(d, 'report.json');
+      if (!fs.existsSync(f)) continue;
+      try {
+        const r = JSON.parse(fs.readFileSync(f, 'utf8'));
+        if (!Array.isArray(r.pairs)) continue;
+        out.push({
+          name, time: fs.statSync(f).mtimeMs, position: (r.info && r.info.position) || name,
+          pairs: r.pairs.map(p => ({ source: p.source, mic: p.mic, single: p.single || null, jnd: p.jnd || null }))
+        });
+      } catch (err) { /* report illeggibile: si salta */ }
+    }
+  } catch (err) { /* cartella del luogo non leggibile */ }
+  return out.sort((a, b) => a.time - b.time);
+});
 ipcMain.handle('nv-choose-dir', async (e, start) => {
   const r = await dialog.showOpenDialog(win, { title: 'Cartella delle misure', defaultPath: start || defaultRoot(), properties: ['openDirectory', 'createDirectory'] });
   return r.canceled ? null : r.filePaths[0];
@@ -155,7 +177,16 @@ async function selftest() {
     const s = await r2; result.steps.push({ name: 'measure', dir: s.dir, files: fs.readdirSync(s.dir) });
     await sleep(800);
     await shot('1280-result.png');
-    win.setContentSize(900, 620); await shot('900-result.png');
+    // seconda posizione dello stesso luogo: confronto in JND con la prima
+    await js('window.__navata.nextPosition()');
+    const r3 = waitFor('saved', 300000);
+    await js('window.__navata.runMeasure()');
+    const s2 = await r3; result.steps.push({ name: 'measure-2', dir: s2.dir });
+    await sleep(1200);
+    result.jnd = await js('window.__navata.jnd()');
+    await js('window.__navata.scrollJnd()');
+    await shot('1280-result-jnd.png');
+    win.setContentSize(900, 620); await js('window.__navata.scrollJnd()'); await shot('900-result.png');
     result.ui = await js('window.__navata.summary()');
     result.chart = await js('window.__navata.chartCheck()');
     result.ok = true;

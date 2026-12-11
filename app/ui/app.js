@@ -14,7 +14,7 @@ const S = {
   importMode: 'external', importFile: '',
   // non salvati
   svc: null, devices: null, monitor: false, pink: false, busy: null, progress: null, peaks: [], result: null,
-  resultKind: null, resultLabels: null, lastDir: '', pair: 0, info: null, testResult: null
+  resultKind: null, resultLabels: null, lastDir: '', pair: 0, info: null, testResult: null, others: []
 };
 const SAVED = ['root', 'place', 'position', 'notes', 'speakerDesc', 'micDesc', 'distance', 'temp', 'inDev', 'outDev', 'fs', 'mics', 'speakers', 'sweep', 'pinkLevel', 'importMode'];
 
@@ -76,6 +76,12 @@ function checkText(c, labels) {
     case 'drift-unknown': return L('con un solo sweep la differenza di velocità fra apparecchi diversi non si può correggere.', 'with a single sweep the speed difference between devices cannot be corrected.');
     case 'preroll-short': return L('la registrazione comincia tardi: il rumore di fondo non è misurato.', 'the recording starts late: background noise is not measured.');
     case 'sweeps-missing': return L(`trovati solo ${c.value} sweep: controlla che la registrazione sia completa e che i parametri siano quelli del file di sweep.`, `only ${c.value} sweeps found: check that the recording is complete and the settings match the sweep file.`);
+    case 'reps-jnd': {
+      const what = (JNDP().find(q => q[0] === c.param) || [c.param, c.param])[1];
+      return who + (c.sev > 0
+        ? L(`le ripetizioni differiscono di ${v} JND (${what}): durante la misura qualcosa è cambiato (aria, temperatura, un rumore). I confronti fra posizioni sono meno sicuri: rifai la misura.`, `the repetitions differ by ${v} JND (${what}): something changed during the measurement (air, temperature, a noise). Comparisons between positions are less reliable: measure again.`)
+        : L(`le ripetizioni coincidono (differenza ${v} JND): la misura si ripete meglio di quanto l'orecchio distingua.`, `the repetitions match (difference ${v} JND): the measurement repeats better than the ear can tell apart.`));
+    }
     case 'impulses': return L(`trovati ${c.value} colpi: tenuto quello con il rapporto segnale/rumore migliore.`, `${c.value} hits found: kept the one with the best signal-to-noise ratio.`);
     default: return esc(c.code) + ' ' + v;
   }
@@ -239,6 +245,45 @@ function runBar(kind, small) {
   </div>`;
 }
 
+// ---------- JND: la più piccola differenza che si sente (valori e fonti nel motore, engine/src/Jnd.cpp e docs/JND.md)
+// chiave, nome, unità, decimali
+const JNDP = () => [['edt', 'EDT', 's', 2], ['t', 'T', 's', 2], ['tLow', L('T bassi', 'T low'), 's', 2], ['tHigh', L('T alti', 'T high'), 's', 2], ['t8k', 'T 8k', 's', 2],
+  ['c80', 'C80', 'dB', 1], ['c50', 'C50', 'dB', 1], ['d50', 'D50', '%', 0], ['ts', 'Ts', 'ms', 0], ['drr', 'DRR', 'dB', 1]];
+// differenza in JND: la JND di ogni valore la scrive il motore nel report; qui si usa la media delle due
+function jndN(a, ja, b, jb) {
+  if (a == null || b == null || ja == null || jb == null) return null;
+  const j = (ja + jb) / 2;
+  return j > 0 ? Math.abs(a - b) / j : null;
+}
+const jndCls = n => (n == null ? '' : n < 1 ? 'j0' : n < 2 ? 'j1' : 'j2');
+function jndHtml(p, pairName) {
+  if (!p.single) return '';
+  const P = JNDP();
+  const head = `<tr><th>${L('Posizione', 'Position')}</th>${P.map(q => `<th>${q[1]}</th>`).join('')}<th>${L('più grande', 'largest')}</th></tr>`;
+  const cur = `<tr class="cur"><th title="${esc(S.position)}">${esc(S.position || L('Questa', 'This one'))}</th>${P.map(q => `<td>${p.single[q[0]] == null ? '—' : fmt(p.single[q[0]], q[3]) + '<small> ' + q[2] + '</small>'}</td>`).join('')}<td></td></tr>`;
+  const jrow = `<tr class="jr"><th>1 JND</th>${P.map(q => `<td>${p.single[q[0]] == null || !p.jnd ? '—' : '± ' + fmt(p.jnd[q[0]], q[3] + 1)}</td>`).join('')}<td></td></tr>`;
+  const rows = [];
+  for (const o of S.others || []) {
+    const op = o.pairs.find(x => x.source === p.source && x.mic === p.mic);
+    if (!op || !op.single || !op.jnd) continue;
+    let big = 0, bigName = '';
+    const cells = P.map(q => {
+      const n = jndN(p.single[q[0]], p.jnd[q[0]], op.single[q[0]], op.jnd[q[0]]);
+      if (n != null && n > big) { big = n; bigName = q[1]; }
+      return `<td class="${jndCls(n)}" title="${esc(o.position)}: ${op.single[q[0]] == null ? '—' : fmt(op.single[q[0]], q[3]) + ' ' + q[2]}">${n == null ? '—' : fmt(n, 1)}</td>`;
+    }).join('');
+    rows.push(`<tr><th title="${esc(o.position)}">${esc(o.position)}</th>${cells}<td class="${jndCls(big)}"><b>${fmt(big, 1)}</b> ${esc(bigName)}</td></tr>`);
+  }
+  return `<div class="jndbox">
+    <h4>${L('Confronto fra le posizioni, in JND', 'Comparison between positions, in JND')} · ${esc(pairName)}</h4>
+    <p class="dim">${L('1 JND è la più piccola differenza che si sente in un confronto diretto (ISO 3382-1 e ricerche successive). Sotto 1 le due posizioni suonano uguali per quel parametro. Valori: media 500 Hz–1 kHz; T bassi 125–250 Hz, T alti 2–4 kHz, T 8k a 8 kHz; DRR = suono diretto contro riverbero.',
+      '1 JND is the smallest difference you can hear in a direct comparison (ISO 3382-1 and later research). Below 1 the two positions sound the same for that parameter. Values: 500 Hz–1 kHz average; T low 125–250 Hz, T high 2–4 kHz, T 8k at 8 kHz; DRR = direct sound versus reverberation.')}</p>
+    <div class="tscroll"><table class="params jnd"><thead>${head}</thead><tbody>${cur}${jrow}${rows.join('')}</tbody></table></div>
+    ${rows.length ? `<div class="legend jl"><i class="j0"></i>${L('uguali (sotto 1 JND)', 'same (below 1 JND)')} <i class="j1"></i>${L('al limite: si sente in un confronto diretto', 'borderline: audible in a direct comparison')} <i class="j2"></i>${L('diverse: si sente', 'different: audible')}</div>`
+      : `<p class="dim">${L('Misura un\'altra posizione dello stesso luogo: qui vedrai quanto suonano diverse.', 'Measure another position in the same place: here you will see how different they sound.')}</p>`}
+  </div>`;
+}
+
 function resultHtml(r) {
   const labels = S.resultLabels || { mics: S.mics.map(m => m.name), speakers: S.speakers.map(s => s.name) };
   const checks = (r.checks || []).filter(c => c.sev > 0 || ['drift', 'impulses', 'drift-unknown'].includes(c.code));
@@ -263,7 +308,8 @@ function resultHtml(r) {
         <div class="legend"><i class="raw"></i>${L('grezza', 'raw')} <i class="clean"></i>${L('pulita (coda ricostruita)', 'clean (rebuilt decay)')}</div></div>
       <table class="params"><thead><tr><th>Hz</th><th>EDT</th><th>T20</th><th>T30</th><th>C80</th><th>D50 %</th><th>INR</th></tr></thead><tbody>${bandRows.join('')}</tbody></table>
     </div>
-    <p class="facts">${L('Picco', 'Peak')} ${fmt(p.recPeak)} dBFS · ${L('rumore di fondo', 'background noise')} ${p.noise > -150 ? fmt(p.noise) + ' dBFS' : '—'} · ${L('arrivo', 'arrival')} ${fmt(p.delayMs, 2)} ms · H2 ${p.h2 > -150 ? fmt(p.h2, 0) : '—'} dB · H3 ${p.h3 > -150 ? fmt(p.h3, 0) : '—'} dB · ${L('ripetizioni usate', 'repetitions used')} ${p.repsUsed} · IR ${fmt(p.length, 2)} s</p>
+    ${S.lastDir && !test ? jndHtml(p, pairName(p)) : ''}
+    <p class="facts">${L('Picco', 'Peak')} ${fmt(p.recPeak)} dBFS · ${L('rumore di fondo', 'background noise')} ${p.noise > -150 ? fmt(p.noise) + ' dBFS' : '—'} · ${L('arrivo', 'arrival')} ${fmt(p.delayMs, 2)} ms · H2 ${p.h2 > -150 ? fmt(p.h2, 0) : '—'} dB · H3 ${p.h3 > -150 ? fmt(p.h3, 0) : '—'} dB · ${L('ripetizioni usate', 'repetitions used')} ${p.repsUsed}${p.repJnd >= 0 ? ` (${L('differenza fra loro', 'difference between them')} ${fmt(p.repJnd, 2)} JND)` : ''} · DRR ${p.drr != null ? fmt(p.drr) + ' dB' : '—'} · IR ${fmt(p.length, 2)} s</p>
     ${S.lastDir && !test ? `<div class="row"><code class="file">${esc(S.lastDir)}</code><button class="small" id="reveal">${L('Apri la cartella', 'Show folder')}</button>
       <button class="small primary" id="nextPos">${L('Posizione successiva', 'Next position')}</button></div>` : ''}
   </div>`;
@@ -348,7 +394,7 @@ function applyPreset(k) {
 function nextPosition() {
   const m = /^(.*?)(\d+)\s*$/.exec(S.position || '');
   S.position = m ? m[1] + (parseInt(m[2], 10) + 1) : (S.position ? S.position + ' 2' : L('Posizione 2', 'Position 2'));
-  S.result = null; S.resultKind = null; S.lastDir = '';
+  S.result = null; S.resultKind = null; S.lastDir = ''; S.others = [];
   persist(); S.step = 'place'; render();
   toast(L('Nuova posizione: cambia il nome se vuoi, sposta i microfoni e rifai i livelli.', 'New position: rename it if you like, move the microphones and check the levels again.'));
 }
@@ -438,7 +484,10 @@ function onEvent(ev) {
       }
       if (!S.busy) render(); else { render(); }
       break;
-    case 'saved': S.lastDir = ev.dir; S.busy = null; render(); toast(L('Misura salvata.', 'Measurement saved.')); break;
+    case 'saved':
+      S.lastDir = ev.dir; S.busy = null; S.others = []; render(); toast(L('Misura salvata.', 'Measurement saved.'));
+      if (N.placeReports) N.placeReports(ev.dir).then(o => { if (S.lastDir === ev.dir) { S.others = o || []; render(); } }).catch(() => {});
+      break;
     case 'sweepfile': toast(L(`Sweep esportato: ${mmss(ev.seconds)}, ${ev.channels} tracce.`, `Sweep exported: ${mmss(ev.seconds)}, ${ev.channels} tracks.`)); N.reveal(ev.path); break;
     case 'stopped': S.busy = null; S.monitor = false; S.pink = false; S.progress = null; render(); break;
     case 'error':
@@ -501,6 +550,10 @@ window.__navata = {
   setPlace: (place, position) => { S.place = place; S.position = position; render(); },
   runTest: () => { S.step = 'test'; return startRun('test'); },
   runMeasure: () => { S.step = 'measure'; return startRun('measure'); },
+  nextPosition: () => nextPosition(),
+  jnd: () => ({ others: (S.others || []).length, rows: document.querySelectorAll('.jndbox tbody tr').length,
+    cells: [...document.querySelectorAll('.jndbox tbody tr:last-child td')].map(t => t.textContent.trim()) }),
+  scrollJnd: () => { const b = $('.jndbox'); if (b) b.scrollIntoView({ block: 'center' }); return !!b; },
   chartCheck: () => { const c = $('#envChart'); if (!c) return { canvas: false };
     const d = c.getContext('2d').getImageData(0, 0, Math.min(50, c.width), Math.min(50, c.height)).data;
     return { canvas: true, w: c.width, h: c.height, cw: c.clientWidth, pixel: [d[0], d[1], d[2], d[3]], error: window.__chartError || '',

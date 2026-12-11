@@ -559,7 +559,7 @@ public:
         freeze_ = p[rFreeze] > 0.5;
         if (typeChanged || snapDelays) frzIn_ = freeze_ ? 0.0 : 1.0;
         const double rtL = clampd(rt_ * v.bassBase * mc.lf * p[rBass], 0.05, 90);
-        const double rtH = clampd(std::min(rt_ * 2.0, rt_ * v.trebleBase * mc.hf * p[rTreble]), 0.03, 90);
+        const double rtH = clampd(std::min(rt_ * 3.0, rt_ * v.trebleBase * mc.hf * p[rTreble]), 0.03, 90);
         lowK_ = 1.0 - std::exp(-2 * kPi * 300.0 / fs_);
         for (int i = 0; i < L; ++i) {
             const double d = dTgt_[i];
