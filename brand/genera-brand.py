@@ -1,4 +1,4 @@
-# FCP NAVATA · brand kit (10/12/2026), nello stile dei plugin FCP (HOMER, SISSY, NASTRO): simbolo disegnato a sinistra,
+# FCP NAVATA · brand kit (10/12/2026), nello stile dei plugin FCP (HOMER, DESY, NASTRO): simbolo disegnato a sinistra,
 # logotipo a tratto continuo arrotondato, riga di famiglia "FELICIANO CHIRIACO PLUGINS".
 # NAVATA e' un riverbero che misura le stanze. Simbolo: due archi a sesto acuto uno dentro l'altro (la navata vista dal
 # fondo), un punto d'oro (la sorgente) e due onde verde acqua (il suono che torna). Nel logotipo l'ultima A e' un arco.
