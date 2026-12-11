@@ -18,17 +18,17 @@ const GUIDE = {
 <p>Così riproduzione e registrazione hanno lo stesso orologio e l'IR viene perfetta. Con apparecchi diversi usa la sezione <b>Importa</b>.</p>
 <h4>Cassa</h4>
 <p>Un monitor da studio va bene: la sua distorsione viene separata dall'IR. Mettilo dove nascerebbe il suono vero (altare, coro, punto in cui suonerete), a circa 1,5 m da terra. Per il <b>true stereo</b> usa due casse (sinistra e destra): NAVATA le suona una alla volta.</p>
-<p><b>iLoud MTM con ARC:</b> durante la misura spegni la correzione ARC (risposta piatta): è tarata per il tuo studio e colorerebbe lo sweep. Se porti anche la iLoud Sub, lasciala collegata come nelle misure di tutti i giorni e non cambiarla fra una posizione e l'altra.</p>
+<p><b>Monitor con correzione della stanza:</b> se i monitor hanno una correzione della stanza (DSP integrato o software), spegnila durante la misura e usa la risposta piatta: è tarata per il tuo studio e colorerebbe lo sweep. Se porti anche un subwoofer, lascialo collegato come sempre e non cambiarne le impostazioni fra una posizione e l'altra.</p>
 <h4>Microfoni</h4>
-<p>Microfoni di misura omni (per esempio quelli dell'ARC): uno solo dà un'IR mono, due distanziati (AB) un'IR stereo; in uno spazio grande 50 cm–1 m fra le capsule. Vanno bene anche una coppia di omni da studio o una coppia ORTF, ad almeno 3 m dalla cassa: più lontano, più riverbero. Spegni low-cut, pad inutili ed effetti della scheda. Per quad, ottofonia o ambisonics aggiungi i microfoni con <b>+ microfono</b>.</p>
+<p>Microfoni di misura omni: uno solo dà un'IR mono, due distanziati (AB) un'IR stereo; in uno spazio grande 50 cm–1 m fra le capsule. Vanno bene anche una coppia di omni da studio o una coppia ORTF, ad almeno 3 m dalla cassa: più lontano, più riverbero. Spegni low-cut, pad inutili ed effetti della scheda. Per quad, ottofonia o ambisonics aggiungi i microfoni con <b>+ microfono</b>.</p>
 <p>48 kHz va benissimo; 96 kHz solo se lavorerete a 96.</p>`,
     en: `<h4>One audio interface to play and record</h4>
 <p>Playback and recording then share the same clock and the IR is perfect. With separate devices use the <b>Import</b> section.</p>
 <h4>Speaker</h4>
 <p>A studio monitor is fine: its distortion is separated from the IR. Place it where the real sound would come from (altar, choir, where you will play), about 1.5 m high. For <b>true stereo</b> use two speakers (left and right): NAVATA plays them one at a time.</p>
-<p><b>iLoud MTM with ARC:</b> turn off the ARC correction (flat response) while measuring: it is tuned for your studio and would colour the sweep. If you also bring the iLoud Sub, keep it connected as usual and do not change it between positions.</p>
+<p><b>Monitors with room correction:</b> if your monitors have room correction (built-in DSP or software), turn it off while measuring and use the flat response: it is tuned for your studio and would colour the sweep. If you also bring a subwoofer, keep it connected as usual and do not change its settings between positions.</p>
 <h4>Microphones</h4>
-<p>Omni measurement microphones (for example the ARC ones): one gives a mono IR, two spaced (AB) a stereo IR; in a large space 50 cm–1 m between the capsules. A pair of studio omnis or an ORTF pair also works, at least 3 m from the speaker: farther means more reverb. Turn off low-cut, unneeded pads and interface effects. For quad, octophony or ambisonics add microphones with <b>+ microphone</b>.</p>
+<p>Omni measurement microphones: one gives a mono IR, two spaced (AB) a stereo IR; in a large space 50 cm–1 m between the capsules. A pair of studio omnis or an ORTF pair also works, at least 3 m from the speaker: farther means more reverb. Turn off low-cut, unneeded pads and interface effects. For quad, octophony or ambisonics add microphones with <b>+ microphone</b>.</p>
 <p>48 kHz is fine; 96 kHz only if you will work at 96.</p>`
   },
   level: {
@@ -88,7 +88,7 @@ const FULL_GUIDE = {
   it: `<h2>Guida alla ripresa delle stanze</h2>
 <h3>Cosa portare</h3>
 <ul><li>Computer con NAVATA e una scheda audio con almeno 2 ingressi microfonici (phantom +48V) e 1–2 uscite.</li>
-<li>Uno o due monitor attivi (per esempio le iLoud MTM, con la correzione ARC spenta), con aste o supporti per alzarli da terra.</li>
+<li>Uno o due monitor attivi (con l'eventuale correzione della stanza spenta), con aste o supporti per alzarli da terra.</li>
 <li>Microfoni: una coppia di omni o cardioidi uguali, aste, barra stereo. Per il multicanale: 4–8 microfoni o un microfono ambisonico.</li>
 <li>Cavi XLR lunghi (10–20 m), prolunghe e ciabatte, cuffie chiuse, metro, nastro per segnare le posizioni.</li>
 <li>Piano B: palloncini grandi e uno spillo, oppure un ciak di legno.</li></ul>
@@ -115,7 +115,7 @@ const FULL_GUIDE = {
   en: `<h2>Guide to recording rooms</h2>
 <h3>What to bring</h3>
 <ul><li>A computer with NAVATA and an audio interface with at least 2 mic inputs (+48V phantom) and 1–2 outputs.</li>
-<li>One or two active monitors (for example the iLoud MTM, with ARC correction off), with stands to raise them off the floor.</li>
+<li>One or two active monitors (with any room correction turned off), with stands to raise them off the floor.</li>
 <li>Microphones: a matched pair of omnis or cardioids, stands, stereo bar. For multichannel: 4–8 microphones or an ambisonic microphone.</li>
 <li>Long XLR cables (10–20 m), extension cords, closed headphones, a tape measure, tape to mark positions.</li>
 <li>Plan B: large balloons and a pin, or a wooden clapper.</li></ul>
