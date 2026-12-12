@@ -4,7 +4,7 @@
 // Avvio in sviluppo (da NAVATA/app): ../../VIXER/FCP-VIXER-app/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron .
 //   NAVATA_SIMULATE=1  nessuna scheda: le misure passano per una chiesa simulata
 //   NAVATA_SELFTEST=<cartella>  prova automatica (simulata): misura di prova, misura completa, screenshot e chiude
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const { spawn } = require('child_process');

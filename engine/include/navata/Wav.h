@@ -1,6 +1,6 @@
 // FCP NAVATA - WAV multicanale (lettura PCM 16/24/32 e float 32/64, anche EXTENSIBLE; scrittura 16/24 con dither TPDF
 // o 32 float, EXTENSIBLE con la maschera standard oltre i 2 canali).
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #pragma once
 #include <cstdint>
 #include <string>

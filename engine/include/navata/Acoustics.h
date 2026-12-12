@@ -1,7 +1,7 @@
 // FCP NAVATA - analisi acustica di una risposta all'impulso (ISO 3382-1): bande d'ottava, metodo di Lundeby
 // (punto in cui la coda finisce nel rumore), integrale di Schroeder con compensazione, EDT/T20/T30, C50/C80/D50/Ts,
 // e ricostruzione della coda sotto il rumore (la coda continua a decadere invece di restare un fruscio).
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #pragma once
 #include <vector>
 

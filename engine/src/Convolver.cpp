@@ -1,5 +1,5 @@
 // FCP NAVATA - convoluzione a latenza zero (vedi Convolver.h)
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include "navata/Convolver.h"
 
 #include <algorithm>

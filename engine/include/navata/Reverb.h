@@ -1,7 +1,7 @@
 // FCP NAVATA - il riverbero: algoritmi originali (hall, plate, room, chamber, church, ambience, spring, non-lin,
 // reverse) e convoluzione con le stanze misurate, a latenza zero, da mono a 16 canali (stereo, quadrifonia,
 // ottofonia, 5.1, 7.1, 7.1.4, ambisonics fino al 3o ordine, canali discreti per la WFS).
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 //
 // ALGO (tutto nel thread audio):
 //   pre-delay -> diffusione d'ingresso (4 passa-tutto) -> attack (3 passa-tutto lunghi: la coda "fiorisce")

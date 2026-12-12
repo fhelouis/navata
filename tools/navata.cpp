@@ -8,7 +8,7 @@
 //       misura completa su una chiesa simulata (per provare tutto senza scheda)
 //   navata compare A.wav B.wav
 //       due risposte all'impulso (due posizioni, due stanze): le differenze dei parametri contate in JND
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

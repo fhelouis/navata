@@ -1,5 +1,5 @@
 // FCP NAVATA - analisi acustica ISO 3382-1 e ricostruzione della coda.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include "navata/Acoustics.h"
 
 #include <algorithm>

@@ -2,7 +2,7 @@
 // segnale di prova (rumore iniziale, poi per ogni cassa le ripetizioni dello sweep con il silenzio della coda),
 // deconvoluzione, scarto delle ripetizioni disturbate, separazione della distorsione della cassa, controlli
 // della ripresa (clip, livello, rumore, INR) e analisi ISO 3382 di ogni coppia cassa -> microfono.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #pragma once
 #include <string>
 #include <vector>

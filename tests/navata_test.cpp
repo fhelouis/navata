@@ -1,6 +1,6 @@
 // FCP NAVATA - prove del motore di misura su una chiesa simulata (tempi di riverbero noti per banda),
 // con cassa che distorce, rumore di fondo, un colpo durante una ripetizione e un registratore separato che deriva.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include <algorithm>
 #include <chrono>
 #include <cmath>

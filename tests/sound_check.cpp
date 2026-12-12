@@ -10,7 +10,7 @@
 //      niente blocchi lenti; ogni problema con il seme per rifarlo.
 // Uso: build/sound_check all <cartella IR di riferimento> <cartella sorgenti> <cartella uscita>
 //      build/sound_check soak <ore> <cartella uscita>
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include "navata/Convolver.h"
 #include <algorithm>
 #include <chrono>

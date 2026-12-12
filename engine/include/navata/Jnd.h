@@ -17,7 +17,7 @@
 //    500 Hz-1 kHz: e' un'estensione di NAVATA per il colore della coda (le macchine d'epoca si distinguono sopra i 4 kHz,
 //    dove la ISO 3382 non guarda).
 // I numeri unici sono quelli della ISO 3382-1: media delle bande d'ottava di 500 Hz e 1 kHz.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #pragma once
 #include <string>
 #include <vector>

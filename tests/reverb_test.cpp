@@ -1,7 +1,7 @@
 // FCP NAVATA - prove del riverbero: FFT, convoluzione a latenza zero (esatta, a qualsiasi blocco, con e senza thread),
 // tempi di riverbero degli algoritmi per banda, stabilita' (30 s, freeze), uscite scorrelate, multicanale
 // (5.1 con LFE asciutto, ambisonics), risposta misurata (Decay, Treble, Length), Non-Lin, mix e consumo di CPU.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include <algorithm>
 #include <chrono>
 #include <cmath>

@@ -1,5 +1,5 @@
 // FCP NAVATA - convoluzione a latenza zero per riverberi lunghi (anche 30 s), qualsiasi matrice ingressi x uscite.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 //
 // Partizioni non uniformi (schema di Gardner / Garcia):
 //   - testa  [0, 64)            : FIR diretto nel tempo (nessun ritardo)

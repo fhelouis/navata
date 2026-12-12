@@ -3,7 +3,7 @@
 // di riverbero di Eyring dai materiali delle superfici e dall'assorbimento dell'aria, coppia di microfoni distanziati),
 // piastre e molle registrate dagli algoritmi di NAVATA, texture sintetiche. Nessun file e nessuna misura di altri.
 // Il percorso di una stanza della libreria e' "navata:<id>": loadIr() lo riconosce e la calcola (circa 0,1-1 s).
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #pragma once
 #include <memory>
 #include <string>

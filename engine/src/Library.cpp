@@ -10,7 +10,7 @@
 //  - due microfoni omni distanziati: le immagini sono calcolate per ciascuno, la coda ha la coerenza di un campo
 //    diffuso (sin(kd)/kd) fra i due.
 // Piastre e molle: risposte degli algoritmi di NAVATA. Texture: rumore, grani e modi sintetici.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include "navata/Library.h"
 #include "navata/Acoustics.h"
 #include "navata/Reverb.h"

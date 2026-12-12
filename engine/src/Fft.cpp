@@ -1,5 +1,5 @@
 // FCP NAVATA - FFT complessa radix-2 e convoluzione veloce.
-// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt)
+// Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only (vedi LICENSE.txt e NOTICE.txt)
 #include "navata/Fft.h"
 
 #include <cmath>
