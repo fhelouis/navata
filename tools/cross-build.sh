@@ -15,7 +15,7 @@ set -euo pipefail
 setopt NO_BG_NICE
 cd "${0:A:h}/.."
 ROOT=$PWD
-ZIG=${ZIG:-zig}
+ZIG=${ZIG:-$PWD/../_STRUMENTI/zig-0.13.0/zig}; [[ -x $ZIG ]] || ZIG=zig   # Zig resta in _STRUMENTI (13/12/2026)
 command -v "$ZIG" >/dev/null || { echo "Zig non trovato: ZIG=/percorso/zig tools/cross-build.sh"; exit 1; }
 export ZIG_GLOBAL_CACHE_DIR=${ZIG_GLOBAL_CACHE_DIR:-${TMPDIR:-/tmp}/zig-cache} ZIG_LOCAL_CACHE_DIR=${ZIG_LOCAL_CACHE_DIR:-${TMPDIR:-/tmp}/zig-cache}
 JOBS=${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 4)}

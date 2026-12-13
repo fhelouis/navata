@@ -24,7 +24,7 @@
 
 namespace navata {
 
-constexpr const char* kNavataVersion = "1.0.0";
+constexpr const char* kNavataVersion = "1.0.1";
 
 // nomi usati dai wrapper AU e VST3
 using ParamInfo = RevParamInfo;

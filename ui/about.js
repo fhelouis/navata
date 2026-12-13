@@ -7,12 +7,12 @@
 // Copyright (C) 2026 Feliciano Chiriaco - AGPL-3.0-only
 'use strict';
 const LIC_URL = 'https://script.google.com/macros/s/AKfycbzcNs9qtD67_cmCjNOPdhsZIZLbBZHByu_RTJFM9QLEScBsRMWdf1kpXIr1FefgTRA/exec';
-const SITE_URL = 'https://felicianochiriaco.it/software-sath.html';
+const SITE_URL = 'https://felicianochiriaco.it/software-navata.html';
 const PRICE = 20, PRICE_ALL = 30, NAG_S = 8;
 // impronta SHA-256 dell'email dell'autore (la stessa di PRECISION): l'autore e' sempre licenziato
 const OWNER_H = 'b4addd78e48686c38d096d9bbe0eb2fe59643d9ff2ea73c2535a062d78a8405c';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-let LIC = null, ACCOUNT = { email: '', valid: false }, VERSION = '1.0.0';
+let LIC = null, ACCOUNT = { email: '', valid: false }, VERSION = '1.0.1';
 
 // nel browser (prova senza plugin): stesse funzioni con localStorage
 const B = {
@@ -107,7 +107,7 @@ function donateURL(amount) {
 }
 function licStatus() {
   if (LIC && LIC.owner) return T('★ Licensed to the author', '★ Licenza dell\'autore');
-  if (LIC && LIC.licensed) return T('♥ Supporter — thank you!', '♥ Sostenitore — grazie!');
+  if (LIC && LIC.licensed) return LIC.label ? '♥ ' + LIC.label : T('♥ Supporter — thank you!', '♥ Sostenitore — grazie!');
   return T('✓ Free · works completely (8-second wait at each DAW start)', '✓ Gratuito · funziona completamente (attesa di 8 secondi a ogni avvio della DAW)');
 }
 async function licCheck(email) {
@@ -119,7 +119,7 @@ async function licCheck(email) {
   try { const t = await B.licensePost({ action: 'status', email, version: 'NAVATA ' + VERSION }); j = t ? JSON.parse(t) : null; } catch (e) {}
   if (!j) return { ok: false, error: T('An internet connection is needed to check the donation (once).', 'Serve una connessione a internet per controllare la donazione (una volta sola).') };
   const ok = !!(j.ok && (j.donor || (Array.isArray(j.products) && j.products.includes('navata'))));
-  LIC = { email, licensed: ok, owner: false, checked: new Date().toISOString() }; saveLic();
+  LIC = { email, licensed: ok, label: ok ? String(j.label || '').replace(/[^A-Za-z0-9 ,-]/g, '').slice(0, 90) : '', owner: false, checked: new Date().toISOString() }; saveLic();
   return ok ? { ok: true, msg: T('♥ Thank you! The support window will not appear any more.', '♥ Grazie! La finestra di sostegno non comparirà più.') }
     : { ok: false, error: T('No donation found yet for this email: PayPal can take a few minutes. Donated with another email? Write to Feliciano.', 'Nessuna donazione trovata per questa email: PayPal può impiegare qualche minuto. Hai donato con un\'altra email? Scrivi a Feliciano.') };
 }
@@ -169,7 +169,7 @@ function showNag() {
     c.innerHTML = `${screws()}<img class="nlogo" src="symbol.svg" alt=""><h2>${T('Thank you for using NAVATA', 'Grazie per usare NAVATA')}</h2>
       <p>${T('NAVATA is free and open source (AGPL-3.0). If it helps your music, support it with a donation to MID SIDE APS, the association that funds Feliciano Chiriaco Plugins.',
         'NAVATA è libero e open source (AGPL-3.0). Se ti aiuta con la tua musica, sostienilo con una donazione a MID SIDE APS, l\'associazione che finanzia Feliciano Chiriaco Plugins.')}</p>
-      <p><b>${T('Suggested donation: ' + PRICE + ' €.', 'Donazione suggerita: ' + PRICE + ' €.')}</b> ${T('All FCP software (VIXER, FLUID, PRECISION, NAVATA and the others): 30 € in all.', 'Tutti i software FCP (VIXER, FLUID, PRECISION, NAVATA e gli altri): 30 € in tutto.')}</p>
+      <p><b>${T('Suggested donation: ' + PRICE + ' €.', 'Donazione suggerita: ' + PRICE + ' €.')}</b> ${T('All FCP software (VIXER, FLUID, PRECISION, NAVATA and the others): 30 € in a single donation.', 'Tutti i software FCP (VIXER, FLUID, PRECISION, NAVATA e gli altri): 30 € con una sola donazione.')}</p>
       <p class="nfree">${T("NAVATA is free and works completely. If you haven't donated, this window only asks you to wait 8 seconds each time you open your DAW.", 'NAVATA è gratuito e funziona completamente. Se non hai donato, questa finestra ti chiede solo di aspettare 8 secondi ogni volta che apri la DAW.')}</p>
       <div class="ncount"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="nbg"/><circle cx="22" cy="22" r="19" class="nfg"/></svg><b>${NAG_S}</b></div>
       <div class="nbtns"><button class="don">♥ ${PRICE} € · NAVATA</button><button class="ghost all">♥ ${PRICE_ALL} € · ${T('All FCP', 'Tutto FCP')}</button><button class="ghost oth">${T('Another amount', 'Altro importo')}</button><button class="go" hidden>${T('Continue', 'Continua')}</button></div>
@@ -178,7 +178,8 @@ function showNag() {
     c.querySelector('.don').onclick = () => B.openUrl(donateURL(PRICE));
     c.querySelector('.all').onclick = () => B.openUrl(donateURL(PRICE_ALL));
     c.querySelector('.oth').onclick = () => B.openUrl(donateURL());
-    const close = () => { d.remove(); B.nagDone(); done(); };
+    const close = () => { if (!d.isConnected) return; d.remove(); B.nagDone(); done(); };
+    d.__close = close; // la risposta del server arrivata tardi (autoSupporter) chiude la finestra
     c.querySelector('.go').onclick = close;
     c.querySelector('.lnk').onclick = () => { close(); showAbout(); };
     let n = NAG_S;
@@ -193,6 +194,25 @@ function showNag() {
   });
 }
 
+// 13/12/2026: all'apertura NAVATA chiede da solo se l'email e' di un supporter (prima serviva "Controlla" in Informazioni).
+// Scrive solo le risposte positive: senza rete resta tutto com'e'. Chi ha gia' la scritta la ricontrolla in sottofondo, al massimo una volta
+// ogni 12 ore. Per gli altri si aspettano 4 secondi; se la risposta arriva dopo vale lo stesso e chiude la finestra di sostegno.
+async function autoSupporter() {
+  if (LIC && LIC.owner) return;
+  const known = !!(LIC && LIC.licensed && LIC.label);
+  if (known && Math.abs(Date.now() - Date.parse(LIC.checked || 0)) < 12 * 3600e3) return;
+  const email = String((LIC && LIC.licensed && LIC.email) || ACCOUNT.email || '').trim().toLowerCase(); if (!email || !B.licensePost) return;
+  const ask = (async () => {
+    try {
+      const t = await B.licensePost({ action: 'status', email, version: 'NAVATA ' + VERSION }), j = t ? JSON.parse(t) : null;
+      if (!j || !(j.ok && (j.donor || (Array.isArray(j.products) && j.products.includes('navata'))))) return;
+      const label = String(j.label || '').replace(/[^A-Za-z0-9 ,-]/g, '').slice(0, 90);
+      LIC = { email, licensed: true, label: label || (LIC && LIC.email === email && LIC.label) || '', owner: false, checked: new Date().toISOString() }; saveLic();
+      const nag = document.querySelector('.ovl.nag'); if (nag && nag.__close) nag.__close();
+    } catch (e) {}
+  })();
+  if (!known) await Promise.race([ask, new Promise(r => setTimeout(r, 4000))]);
+}
 // ---------------------------------------------------------------- avvio: prima l'email, poi il sostegno (se dovuto)
 (async () => {
   try { const t = await store('license'); if (t) LIC = JSON.parse(t); } catch (e) {}
@@ -202,6 +222,7 @@ function showNag() {
   brand.style.cursor = 'pointer'; brand.title = T('About NAVATA', 'Informazioni su NAVATA');
   brand.onclick = showAbout;
   await ensureAccount();
+  await autoSupporter();
   if (!(LIC && LIC.email) && isOwner(ACCOUNT.email)) { LIC = { email: ACCOUNT.email, licensed: true, owner: true, checked: new Date().toISOString() }; saveLic(); }
   let nagDue = !(LIC && LIC.licensed);
   if (nagDue) { try { nagDue = !(await B.nagState()); } catch (e) {} }

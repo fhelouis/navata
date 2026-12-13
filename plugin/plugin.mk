@@ -76,8 +76,22 @@ define plug_resources
 	cp LICENSE.txt "$(1)/Contents/Resources/LICENSE.txt"
 endef
 
+# Logic tiene in memoria il nome dell'AU finche' l'intero "version" di AudioComponents non cambia (12/12/2026): la build si
+# ferma se quell'intero (maggiore*65536 + minore*256 + correzione), gli Info.plist o il VST3 non seguono la versione del plugin
+.PHONY: au-version
+au-version:
+	@v=$$(sed -n 's/.*kNavataVersion = "\([0-9.]*\)".*/\1/p' plugin/core/NavataCore.h | head -1); \
+	want=$$(echo "$$v" | awk -F. 'NF==3 {print $$1*65536 + $$2*256 + $$3}'); P=/usr/libexec/PlistBuddy; err=0; \
+	[ -n "$$want" ] || { echo "ERRORE: versione non trovata in plugin/core/NavataCore.h"; exit 1; }; \
+	dice() { [ "$$2" = "$$3" ] || { echo "ERRORE: $$1 e' $$2, deve essere $$3 (versione $$v)"; err=1; }; }; \
+	for f in plugin/au/Info.plist plugin/vst3/Info.plist; do for k in CFBundleShortVersionString CFBundleVersion; do \
+	  dice "$$f $$k" "$$($$P -c "Print $$k" $$f)" "$$v"; done; done; \
+	dice "plugin/au/Info.plist AudioComponents version" "$$($$P -c 'Print AudioComponents:0:version' plugin/au/Info.plist)" "$$want"; \
+	grep "kVstVersionString" plugin/vst3/NavataVST3.cpp | grep -q "\"$$v\", kVstVersionString" || { echo "ERRORE: plugin/vst3/NavataVST3.cpp non dichiara la versione $$v"; err=1; }; \
+	exit $$err
+
 AU_OBJ := $(PLUG_OBJ)/au/NavataAU.o $(PLUG_OBJ)/au/NavataAUView.o $(PLUG_OBJ)/ui-au.o $(PLUG_OBJ)/core.o $(PLUG_OBJ)/account.o $(PLUG_OBJ)/account-net.o $(ENGINE_OBJ)
-$(PLUG_OUT)/au.stamp: $(AU_OBJ) plugin/au/Info.plist plugin/au/exports.txt $(UI_FILES)
+$(PLUG_OUT)/au.stamp: $(AU_OBJ) plugin/au/Info.plist plugin/au/exports.txt $(UI_FILES) | au-version
 	@mkdir -p "$(AU_BUNDLE)/Contents/MacOS"
 	cp plugin/au/Info.plist "$(AU_BUNDLE)/Contents/Info.plist"
 	printf 'BNDL????' > "$(AU_BUNDLE)/Contents/PkgInfo"

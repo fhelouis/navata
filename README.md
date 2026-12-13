@@ -72,7 +72,7 @@ build/navata analyze REC.wav [--external|--same|--impulses|--ir] [stessi paramet
 build/navata simulate CARTELLA --T 10 --gap 9
 ```
 
-App (sviluppo, dalla cartella `app`; la sandbox di Claude non fa partire Electron né vede le schede: usare il Terminale):
+App (sviluppo, dalla cartella `app`; dal Terminale):
 
 ```
 ../../VIXER/FCP-VIXER-app/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron .
