@@ -10,7 +10,7 @@ AU_BUNDLE := $(PLUG_OUT)/FCP NAVATA.component
 VST_BUNDLE:= $(PLUG_OUT)/FCP NAVATA.vst3
 PLUG_CXX  := $(CXX) $(ARCHS) $(MINOS) -O2 -std=c++17 -fvisibility=hidden -Iengine/include
 PLUG_FW   := -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation -framework Cocoa -framework WebKit
-UI_FILES  := ui/index.html ui/style.css ui/app.js ui/about.js ui/art.js ui/scope.js ui/presets-data.js ui/symbol.svg
+UI_FILES  := ui/index.html ui/style.css ui/guide.js ui/app.js ui/about.js ui/art.js ui/scope.js ui/presets-data.js ui/symbol.svg
 CORE_SRC  := plugin/core/NavataCore.cpp plugin/core/Account.cpp
 CORE_HDR  := plugin/core/NavataCore.h plugin/core/Account.h plugin/ui/WebEditor.h $(ENGINE_HDR)
 

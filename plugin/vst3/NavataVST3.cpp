@@ -382,5 +382,5 @@ private:
 
 BEGIN_FACTORY_DEF("FCP Plugins", "https://felicianochiriaco.it", "")
 DEF_CLASS2(INLINE_UID_FROM_FUID(kNavataUid), PClassInfo::kManyInstances, kVstAudioEffectClass, "FCP NAVATA",
-           0, "Fx|Reverb", "1.0.1", kVstVersionString, NavataVst::create)
+           0, "Fx|Reverb", "1.0.2", kVstVersionString, NavataVst::create)
 END_FACTORY

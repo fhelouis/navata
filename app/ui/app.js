@@ -16,7 +16,7 @@ const S = {
   svc: null, devices: null, monitor: false, pink: false, busy: null, progress: null, peaks: [], result: null,
   resultKind: null, resultLabels: null, lastDir: '', pair: 0, info: null, testResult: null, others: []
 };
-const SAVED = ['root', 'place', 'position', 'notes', 'speakerDesc', 'micDesc', 'distance', 'temp', 'inDev', 'outDev', 'fs', 'mics', 'speakers', 'sweep', 'pinkLevel', 'importMode'];
+const SAVED = ['guideDone', 'root', 'place', 'position', 'notes', 'speakerDesc', 'micDesc', 'distance', 'temp', 'inDev', 'outDev', 'fs', 'mics', 'speakers', 'sweep', 'pinkLevel', 'importMode'];
 
 const STEPS = [
   { id: 'place', n: 1, it: 'Luogo', en: 'Place' },
@@ -542,7 +542,28 @@ function emailGate(message) {
   const acc = await N.account();
   if (!acc.valid) await emailGate();
   N.send({ cmd: 'hello' });
+  startGuide();
 })();
+
+// ---------- guida a riquadri della prima apertura (guide.js, uguale in tutti i software FCP): dopo l'email, una volta sola
+function startGuide() {
+  if (!window.FCPGuide) return;
+  FCPGuide.init({
+    accent: 'var(--gold, #D9A441)', lang: () => LANG.cur, delay: 800,
+    load: () => S.guideDone, save: v => { S.guideDone = v; persist(); },
+    busy: () => !!document.querySelector('.ovl'),
+    steps: [
+      { sel: null, t: ['Welcome to NAVATA MEASURE', 'Benvenuto in NAVATA MISURA'],
+        x: ['Measure a real space: NAVATA plays a sweep through the speakers, records it with the microphones and computes the impulse responses that the NAVATA plug-in uses as a room. The ? button opens this guide again.',
+            'Misura uno spazio vero: NAVATA suona uno sweep dalle casse, lo registra con i microfoni e calcola le risposte all\'impulso che il plugin NAVATA usa come stanza. Il pulsante ? riapre questa guida.'] },
+      { sel: '#steps', t: ['The steps', 'I passi'], x: ['The measurement in order, from the top: follow the numbers. The pages without a number are extras.', 'La misura in ordine, dall\'alto: segui i numeri. Le pagine senza numero sono in piu\'.'] },
+      { sel: '#view', t: ['The page of the step', 'La pagina del passo'], x: ['Settings, buttons and results of the step you are on.', 'Impostazioni, pulsanti e risultati del passo in cui sei.'] },
+      { sel: '#guide', t: ['Instructions', 'Istruzioni'], x: ['What to do in this step and what to check. Click Guide to open or close them.', 'Cosa fare in questo passo e cosa controllare. Clic su Guida per aprirle o chiuderle.'] },
+      { sel: '.hright', t: ['Language and guide', 'Lingua e guida'], x: ['IT / EN changes the language, ? opens this guide.', 'IT / EN cambia la lingua, ? riapre questa guida.'] }
+    ]
+  });
+}
+document.getElementById('guideBtn').onclick = () => window.FCPGuide && FCPGuide.open();
 
 // per la prova automatica (main.js)
 window.__navata = {

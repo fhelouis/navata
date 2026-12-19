@@ -164,7 +164,7 @@ void reply(Editor* e, double id, const std::string& valueJson) {
 std::string q(const std::string& s) { return JsonWriter::quote(s); }
 
 std::string storePath(const std::string& name) {
-    if (name != "lang" && name != "license" && name != "presets" && name != "msgseen") return std::string();
+    if (name != "lang" && name != "license" && name != "presets" && name != "msgseen" && name != "guide") return std::string();
     const std::string d = navata::account::dir();
     if (d.empty()) return std::string();
     platform::makeDirs(d);
