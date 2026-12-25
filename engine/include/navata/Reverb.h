@@ -41,9 +41,15 @@ enum RevParam {
     rMachine,
     // IR e HYBRID: forma dell'impulso, poi stanza e algoritmo insieme (in parallelo o la stanza dentro l'algoritmo)
     rRoute, rBlend, rIrSize, rIrReverse,
+    // dalla 1.1 (sempre in fondo: gli id dei parametri nelle DAW sono questi numeri; i valori predefiniti lasciano il
+    // suono della 1.0, cosi' i progetti gia' fatti suonano uguali)
+    rIrLevel,                                    // livello e inizio della IR: Auto, Place (uguali per tutto il luogo), As Measured
+    rIrParts, rIrDirect, rIrSplit, rIrEarlyDelay, rIrTailDelay,   // diretto, prime riflessioni e coda separati
+    rErDir,                                      // Ambisonics: prime riflessioni con una direzione, stanze della libreria in 3o ordine
     kNumRevParams
 };
 enum RevEngine { kAlgo, kIr, kHybrid, kNumEngines };
+enum RevIrLevel { lvAuto, lvPlace, lvMeasured };
 enum RevRoute { routeParallel, routeSerial };
 enum RevType { tHall, tPlate, tRoom, tChamber, tChurch, tAmbience, tSpring, tNonLin, tReverse, kNumTypes };
 enum RevEra { eClean, eVintage, eLoFi, kNumEras };
@@ -96,9 +102,38 @@ struct IrData {
     // letture per l'interfaccia (dalla risposta originale)
     double rt = 0;                 // T30 medio 500 Hz-1 kHz (s)
     double rtBand[10] = {};
+    double mixMs = 80;             // passaggio stimato fra prime riflessioni e coda (dal suono diretto)
+    double onsetMs = 0;            // arrivo del suono diretto dentro il file
+    // canali del file (vedi irChannelKeys): come sono stati letti e se la scelta e' esplicita
+    int fileChannels = 0;
+    std::string routing;           // "ts", "ambix", "fuma", "quad" (solo file a 4 canali), altrimenti vuoto
+    bool routingChosen = false;    // scelto dall'utente (non dal nome): un file Ambisonics si decodifica sugli altri formati
+    bool ambisonic = false;        // stanza della libreria calcolata in Ambisonics di 3o ordine
+    unsigned long long serial = 0; // diverso per ogni risposta caricata (l'indirizzo di memoria si puo' ripetere)
+    // luogo: tutte le posizioni della stessa cartella (o della stessa misura) condividono livello e inizio
+    struct Place {
+        int count = 0;             // risposte trovate (0: non ancora cercate)
+        double loud = 0;           // energia pesata della piu' forte (media sui canali, riferita a 48 kHz)
+        double start = 0;          // s, arrivo piu' precoce del luogo
+        double lead = 0;           // s, istante del primo campione di questo file (misure dell'app: taglio gia' fatto)
+        double undoDb = 0;         // dB, guadagno dato dall'app al file, da togliere
+        double ownDb = 0;          // dB, questa risposta rispetto alla piu' forte del luogo
+    } place;
 };
+// Scelte per un file a 4 canali: auto, ts, ambix, fuma, quad
+const std::vector<std::string>& irChannelKeys();
+// Cerca le altre posizioni dello stesso luogo e riempie ir.place (legge i file: fuori dal thread audio). Se 'known' ha gia'
+// loud e start (salvati nel progetto) usa quelli: il livello di un progetto non cambia se poi si aggiungono file.
+void findPlace(IrData& ir, const IrData::Place* known = nullptr);
+// passaggio fra prime riflessioni e coda (ms dal diretto) dalla densita' degli echi (Abel e Huang, 2006)
+double mixingTimeMs(const std::vector<float>& h, size_t onset, double fs);
+// posizione del diretto e del passaggio nella risposta modellata, in ms (per l'indicatore del display)
+struct IrMarks { double direct = 0, split = 0; };
+IrMarks irMarks(const RevParams& p, const IrData& ir);
 // Interpreta i canali di un file (report.json accanto, se c'e', per sorgenti e microfoni)
-std::shared_ptr<IrData> loadIr(const std::string& wavPath, std::string& err);
+// channels: per i file a 4 canali, "auto" (dal nome) o una scelta di irChannelKeys(). ambisonic: le stanze della libreria
+// escono in Ambisonics di 3o ordine (16 canali, AmbiX)
+std::shared_ptr<IrData> loadIr(const std::string& wavPath, std::string& err, const std::string& channels = "auto", bool ambisonic = false);
 std::shared_ptr<IrData> irFromChannels(std::vector<std::vector<float>> ch, double fs, int sources, int mics, const std::string& name);
 
 struct RevMeters {
@@ -138,12 +173,16 @@ public:
     static std::vector<std::vector<std::vector<float>>> shapedIr(const RevParams& p, const IrData* ir, double fs, const Layout& lay);
     // consegna al thread audio (false: ne sta gia' arrivando uno, riprovare)
     bool offer(std::unique_ptr<Convolver> c);
+    // render offline: sostituisce quello in attesa, se c'e' (solo dal thread che chiama process)
+    void replacePending(std::unique_ptr<Convolver> c);
+    bool canSwap() const { return !old_ && retired_.load() == nullptr; }   // process puo' prendere subito un convolutore nuovo
     void dropConvolver();                    // il thread audio sfuma via quello attuale
     void collect();                          // libera quelli dismessi (fuori dal thread audio)
     bool convolverPending() const { return pending_.load() != nullptr; }
 
 private:
     void design();
+    void settle();      // niente ancora suonato: i parametri nuovi valgono subito, senza dissolvenze
     Layout lay_;
     RevParams p_;
     double fs_ = 48000;

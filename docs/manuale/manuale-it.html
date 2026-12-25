@@ -168,7 +168,7 @@
 <table><tr><th>Canali</th><th>Come li legge NAVATA</th></tr>
 <tr><td>1</td><td>mono: una risposta, sentita su ogni uscita</td></tr>
 <tr><td>2</td><td>stereo: microfono sinistro e destro</td></tr>
-<tr><td>4</td><td>true stereo, nell'ordine S→S, S→D, D→S, D→D (se il nome contiene "ambi", "foa", "b-format" o "quad", viene letto come quattro canali separati)</td></tr>
+<tr><td>4</td><td>true stereo, nell'ordine S→S, S→D, D→S, D→D (se il nome contiene "ambi", "foa", "b-format" o "quad", viene letto come quattro canali separati). Il nome dà solo il suggerimento: il tasto sotto l'elenco delle stanze (per esempio <b>TRUE STEREO ?</b>) fa scegliere fra True Stereo, AmbiX, FuMa e Quad, e la scelta resta nel progetto</td></tr>
 <tr><td>Misure NAVATA</td><td>il rapporto salvato accanto all'impulso dice quante sorgenti e quanti microfoni ci sono</td></tr></table>
 <p>Puoi anche <b>trascinare un file audio sulla finestra di NAVATA</b> (Mac): diventa l'impulso e, da ALGORITMI, NAVATA passa da solo a STANZE · IR.</p>
 <div class="fig small"><img src="shots/navata-drop-it.jpg"><i>Un file trascinato sulla finestra.</i></div>
@@ -183,6 +183,18 @@
 <tr><td>IR Length</td><td class="r">5 … 100 % (100)</td><td>Tiene solo la prima parte della stanza, con una fine dolce.</td></tr>
 <tr><td>REVERSE</td><td class="r">Off / On</td><td>Suona l'impulso al contrario: la coda cresce e finisce sull'attacco.</td></tr>
 <tr><td>Attack · Early · Late</td><td class="r">come in SPACE</td><td>Su una stanza: un'entrata in dissolvenza fino a 300 ms, il livello dei primi 70 ms e quello della coda.</td></tr></table>
+<h3>LEVEL AND START: livello e inizio</h3>
+<table><tr><th>Scelta</th><th>Cosa fa</th></tr>
+<tr><td>AUTO</td><td>Ogni impulso allo stesso volume, con l'inizio sul suono diretto: cambiare stanza non cambia il livello. È il comportamento di sempre.</td></tr>
+<tr><td>PLACE</td><td>Un solo livello e un solo inizio per tutte le posizioni dello stesso luogo: le posizioni di una misura dell'app NAVATA, oppure i file della stessa cartella con lo stesso numero di canali. La posizione più forte suona come in AUTO, le altre conservano la loro distanza in dB e in millisecondi. Per le misure dell'app NAVATA annulla da solo il guadagno dato a ogni file. Sotto l'elenco leggi quante posizioni ha trovato e dove sta quella che suona. Il livello resta salvato nel progetto, anche se poi aggiungi file alla cartella.</td></tr>
+<tr><td>AS MEASURED</td><td>Il file esattamente com'è: nessun taglio, nessun guadagno, nessuna dissolvenza. Lo stesso segnale su tutti gli ingressi esce convoluto con l'impulso originale.</td></tr></table>
+<p>Le stanze della libreria NAVATA sono luoghi diversi: con PLACE restano come in AUTO.</p>
+<h3>PARTS: diretto, prime riflessioni, coda</h3>
+<p><b>CLASSIC</b>: EARLY e LATE si incrociano fra 70 e 90 ms. <b>SPLIT</b>: tre parti separate. NAVATA trova da solo il punto in cui le riflessioni diventano coda (dalla densità degli echi) e il display lo mostra con una linea.</p>
+<table><tr><th>Comando</th><th>Valori</th><th>Cosa fa</th></tr>
+<tr><td>IR Direct</td><td class="r">OFF … +6 dB (0)</td><td>Livello del suono diretto. Su OFF lo toglie e la stanza si riallinea sulla prima riflessione (con AS MEASURED il tempo non cambia).</td></tr>
+<tr><td>IR Split</td><td class="r">−100 … +100 ms (0)</td><td>Sposta il punto fra riflessioni e coda rispetto a quello trovato.</td></tr>
+<tr><td>IR Early Delay · IR Tail Delay</td><td class="r">0 … 200 ms (0)</td><td>Un ritardo in più per le sole riflessioni o per la sola coda. I livelli sono Early e Late, nella pagina SPACE.</td></tr></table>
 <p>Quando cambi questi comandi, NAVATA costruisce il nuovo impulso in sottofondo e ci passa in dissolvenza incrociata, senza buchi.</p>
 <h3>HYBRID</h3>
 <p>In HYBRID il pannello sinistro ha due linguette: <b>STANZA</b> (il browser delle stanze) e <b>ALGO</b> (macchina e tipo). Suonano entrambi.</p>
@@ -287,7 +299,7 @@
 <tr><td>Mono · Stereo</td><td class="r">1 · 2</td><td>uno o due ingressi</td></tr>
 <tr><td>Quad · Ottofonia</td><td class="r">4 · 8</td><td>ogni canale alimenta lo spazio; le uscite sono decorrelate</td></tr>
 <tr><td>5.1 · 7.1 · 7.1.4</td><td class="r">6 · 8 · 12</td><td>l'LFE non riceve riverbero e non lo alimenta</td></tr>
-<tr><td>Ambisonics 1° · 2° · 3° ordine</td><td class="r">4 · 9 · 16</td><td>il riverbero ascolta W e risponde su tutte le componenti: un campo diffuso intorno all'ascoltatore; Width scala gli ordini alti</td></tr>
+<tr><td>Ambisonics 1° · 2° · 3° ordine</td><td class="r">4 · 9 · 16</td><td>il riverbero ascolta W e risponde su tutte le componenti: un campo diffuso intorno all'ascoltatore; Width scala gli ordini alti. Nel menu del formato, EARLY REFLECTIONS su <b>DIRECTIONAL</b> dà a ogni prima riflessione una sua direzione e suona le stanze della libreria in Ambisonics di terzo ordine</td></tr>
 <tr><td>Discreto</td><td class="r">fino a 16</td><td>schiere di altoparlanti, sintesi a fronte d'onda, installazioni</td></tr></table>
 <p>Il tasto nel piede mostra il formato della traccia (per esempio <b>STEREO</b> o <b>7.1.4 ATMOS BED</b>; una stella vuol dire che l'hai scelto a mano) e apre il menu dei formati e dell'<b>ordine dei canali</b>, separato per ingresso e uscita: NAVATA converte anche da un ordine all'altro.</p>
 <div class="fig small"><img src="shots/navata-io-it.jpg"><i>Il menu del formato e dell'ordine dei canali su una traccia 7.1.4.</i></div>
@@ -391,5 +403,6 @@
 
 <h2 id="history">25. Storia delle versioni</h2>
 <table><tr><th>Versione</th><th>Data</th><th>Novità</th></tr>
+<tr><td>1.1.0</td><td class="r">dicembre 2026</td><td>Livello e inizio dell'impulso (AUTO, PLACE, AS MEASURED), scelta del formato dei file a 4 canali, impulso diviso in diretto, riflessioni e coda col passaggio stimato, prime riflessioni direzionali in Ambisonics, inizio sempre uguale nei render con le stanze. Le novità partono spente: i progetti fatti con la 1.0 suonano uguali.</td></tr>
 <tr><td>1.0.0</td><td class="r">dicembre 2026</td><td>Prima uscita: ALGORITMI con nove tipi e undici macchine, STANZE · IR con la libreria NAVATA di 34 spazi e le tue misure, HYBRID, EQ d'ingresso, ECHO, SPECTRAL, circa 80 preset, multicanale fino al 7.1.4 e all'Ambisonics di terzo ordine, NAVATA SCOPE, banchi per Ableton Push. AU e VST3 per macOS; VST3 Beta per Windows e Linux.</td></tr></table>
 </body></html>

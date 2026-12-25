@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <thread>
 
 namespace navata {
 namespace {
@@ -295,6 +296,97 @@ std::vector<std::vector<float>> synthRoom(const Room& r, uint64_t seed) {
     return out;
 }
 
+// La stessa stanza in Ambisonics di 3o ordine (AmbiX): un punto d'ascolto solo, rivolto verso la sorgente. Ogni immagine e'
+// scritta una volta e distribuita sui 16 canali con le armoniche sferiche della sua direzione; la coda diffusa ha un rumore
+// indipendente per canale con l'energia di un campo diffuso in SN3D, 1/(2l+1).
+std::vector<std::vector<float>> synthRoomAmbi(const Room& r, uint64_t seed) {
+    constexpr int kCh = 16;
+    const RoomAc ac = acoustics(r);
+    const double fs = kFs;
+    double rtMax = 0;
+    for (int b = 1; b < 9; ++b) rtMax = std::max(rtMax, ac.rt[b]);
+    const double tmix = std::clamp(0.001 * std::sqrt(ac.V), 0.02, 0.22);
+    const double Sx = r.sx * r.L, Sy = r.sy * r.W, Sz = r.sz * r.H;
+    const double Mx = std::clamp(r.mx * r.L, 0.3, r.L - 0.3), My = std::clamp(r.my * r.W, 0.3, r.W - 0.3), Mz = std::clamp(r.mz * r.H, 0.3, r.H - 0.3);
+    const double t0 = std::hypot(Sx - Mx, Sy - My, Sz - Mz) / kC;
+    const double yaw = std::atan2(Sy - My, Sx - Mx), cy = std::cos(yaw), sy = std::sin(yaw);
+    const size_t N = size_t((std::min(12.0, rtMax * 1.05) + t0 + tmix + 0.05) * fs);
+    const double s = std::clamp(r.scatter, 0.0, 0.8);
+    const double tA = t0 + 0.7 * tmix, tB = t0 + 1.3 * tmix;
+    const size_t nE = std::min(N, size_t((tB + 0.02) * fs));
+    std::vector<std::vector<float>> tr(size_t(kCh * kBands), std::vector<float>(nE, 0.f));
+    const int Nx = int(std::ceil(kC * tB / (2 * r.L))) + 1, Ny = int(std::ceil(kC * tB / (2 * r.W))) + 1, Nz = int(std::ceil(kC * tB / (2 * r.H))) + 1;
+    Rng jr(seed * 31 + 7);
+    double tFirst = tB;
+    for (int ux = 0; ux < 2; ++ux)
+        for (int uy = 0; uy < 2; ++uy)
+            for (int uz = 0; uz < 2; ++uz)
+                for (int lx = -Nx; lx <= Nx; ++lx)
+                    for (int ly = -Ny; ly <= Ny; ++ly)
+                        for (int lz = -Nz; lz <= Nz; ++lz) {
+                            const double dx = (1 - 2 * ux) * Sx + 2 * lx * r.L - Mx, dy = (1 - 2 * uy) * Sy + 2 * ly * r.W - My, dz = (1 - 2 * uz) * Sz + 2 * lz * r.H - Mz;
+                            const double d = std::hypot(dx, dy, dz);
+                            double t = d / kC;
+                            if (t > tB) continue;
+                            const int nw = std::abs(lx - ux) + std::abs(lx) + std::abs(ly - uy) + std::abs(ly), nf = std::abs(lz - uz), nc = std::abs(lz);
+                            const int n = nw + nf + nc;
+                            if (n > 0) { t += jr.gauss() * s * 0.0006 * std::sqrt(double(n)); tFirst = std::min(tFirst, t); }
+                            if (t < 0) continue;
+                            double wE = 1;
+                            if (t > tA) { const double u = std::min(1.0, (t - tA) / (tB - tA)); wE = std::cos(0.5 * kPiL * u); }
+                            const double base = wE * (n > 0 ? std::pow(1 - s, 0.5 * n) : 1.0) / std::max(0.3, d);
+                            const double pos = t * fs;
+                            const size_t i0 = size_t(pos);
+                            const float fr = float(pos - double(i0));
+                            if (i0 + 1 >= nE) continue;
+                            double Y[kCh];
+                            const double id = 1.0 / std::max(1e-6, d);
+                            ambiGains((dx * cy + dy * sy) * id, (-dx * sy + dy * cy) * id, dz * id, Y);
+                            for (int b = 0; b < kBands; ++b) {
+                                const double a = base * std::pow(ac.beta[2][b], nw) * std::pow(ac.beta[0][b], nf) * std::pow(ac.beta[1][b], nc) * std::pow(10.0, -ac.air[b] * d / 20.0);
+                                for (int c = 0; c < kCh; ++c) {
+                                    auto& tc = tr[size_t(c * kBands + b)];
+                                    tc[i0] += float(a * Y[c]) * (1 - fr);
+                                    tc[i0 + 1] += float(a * Y[c]) * fr;
+                                }
+                            }
+                        }
+    const double g0 = std::sqrt(4 * kPiL * kC / (ac.V * fs));
+    const size_t iF = size_t(std::max(0.0, tFirst) * fs), ramp = size_t(0.004 * fs);
+    std::vector<std::vector<float>> out(kCh);
+    auto channel = [&](int c) {
+        auto& h = out[size_t(c)];
+        h.assign(N, 0.f);
+        for (int b = 0; b < kBands; ++b) {
+            auto sp = octaveSplit(tr[size_t(c * kBands + b)], fs);
+            const auto& x = sp[size_t(b)];
+            for (size_t i = 0; i < nE; ++i) h[i] += x[i];
+        }
+        Rng rng(seed + 977 * uint64_t(c + 1));
+        std::vector<float> w(N);
+        for (auto& x : w) x = float(rng.gauss());
+        const auto nb = octaveSplit(w, fs);
+        const double order = 1.0 / std::sqrt(2.0 * std::floor(std::sqrt(c + 1e-9)) + 1.0);
+        for (int b = 0; b < kBands; ++b) {
+            const double k = 6.907755 / ac.rt[b];
+            const auto& a0 = nb[size_t(b)];
+            for (size_t i = iF; i < N; ++i) {
+                const double t = double(i) / fs;
+                double wT = s;
+                if (t > tA) { const double u = std::min(1.0, (t - tA) / (tB - tA)); const double sn = std::sin(0.5 * kPiL * u); wT = s + (1 - s) * sn * sn; }
+                if (i - iF < ramp) wT *= double(i - iF) / double(ramp);
+                const double env = g0 * order * std::sqrt(wT) * std::exp(-k * t);
+                if (env < 1e-9 && t > tB) break;
+                h[i] += float(env * a0[i]);
+            }
+        }
+    };
+    std::vector<std::thread> pool;   // 4 thread: una cattedrale in Ambisonics in circa un secondo
+    for (int k = 0; k < 4; ++k) pool.emplace_back([&, k] { for (int c = k; c < kCh; c += 4) channel(c); });
+    for (auto& t : pool) t.join();
+    return out;
+}
+
 std::vector<std::vector<float>> captureAlgo(const AlgoCap& a) {
     RevParams p;
     p[rEngine] = kAlgo; p[rType] = a.type; p[rMachine] = a.machine; p[rDecay] = a.decay; p[rSize] = a.size;
@@ -421,15 +513,50 @@ const std::vector<LibItem>& libraryItems() {
     return items;
 }
 
+void ambiGains(double x, double y, double z, double o[16]) {
+    const double s3 = std::sqrt(3.0), s15 = std::sqrt(15.0), x2 = x * x, y2 = y * y, z2 = z * z;
+    o[0] = 1;
+    o[1] = y; o[2] = z; o[3] = x;
+    o[4] = s3 * x * y; o[5] = s3 * y * z; o[6] = 0.5 * (3 * z2 - 1); o[7] = s3 * x * z; o[8] = 0.5 * s3 * (x2 - y2);
+    o[9] = std::sqrt(5.0 / 8.0) * y * (3 * x2 - y2); o[10] = s15 * x * y * z; o[11] = std::sqrt(3.0 / 8.0) * y * (5 * z2 - 1);
+    o[12] = 0.5 * z * (5 * z2 - 3);
+    o[13] = std::sqrt(3.0 / 8.0) * x * (5 * z2 - 1); o[14] = 0.5 * s15 * z * (x2 - y2); o[15] = std::sqrt(5.0 / 8.0) * x * (x2 - 3 * y2);
+}
+
+std::vector<Reflection> shoeboxReflections(double L, double W, double H, int count) {
+    // sorgente davanti, un poco a destra; ascolto oltre la meta' della stanza, un poco a sinistra (niente echi uguali dai lati)
+    const double Sx = 0.86 * L, Sy = 0.44 * W, Sz = 0.42 * H, Mx = 0.37 * L, My = 0.57 * W, Mz = 0.36 * H;
+    const double yaw = std::atan2(Sy - My, Sx - Mx), cy = std::cos(yaw), sy = std::sin(yaw), d0 = std::hypot(Sx - Mx, Sy - My, Sz - Mz);
+    std::vector<Reflection> v;
+    for (int ux = 0; ux < 2; ++ux) for (int uy = 0; uy < 2; ++uy) for (int uz = 0; uz < 2; ++uz)
+        for (int lx = -3; lx <= 3; ++lx) for (int ly = -3; ly <= 3; ++ly) for (int lz = -3; lz <= 3; ++lz) {
+            const int n = std::abs(lx - ux) + std::abs(lx) + std::abs(ly - uy) + std::abs(ly) + std::abs(lz - uz) + std::abs(lz);
+            if (n == 0) continue;
+            const double dx = (1 - 2 * ux) * Sx + 2 * lx * L - Mx, dy = (1 - 2 * uy) * Sy + 2 * ly * W - My, dz = (1 - 2 * uz) * Sz + 2 * lz * H - Mz;
+            const double d = std::hypot(dx, dy, dz);
+            v.push_back({d - d0, d / d0, n, (dx * cy + dy * sy) / d, (-dx * sy + dy * cy) / d, dz / d});
+        }
+    std::sort(v.begin(), v.end(), [](const Reflection& a, const Reflection& b) { return a.extra < b.extra; });
+    if (int(v.size()) > count) v.resize(size_t(std::max(0, count)));
+    return v;
+}
+
+bool libraryIsRoom(const std::string& path) {
+    if (!isLibraryPath(path)) return false;
+    for (const auto& r : kRecipes) if (path.substr(7) == r.id) return r.kind == kRoom;
+    return false;
+}
+
 bool isLibraryPath(const std::string& path) { return path.rfind("navata:", 0) == 0; }
 
-std::shared_ptr<IrData> libraryIr(const std::string& path, std::string& err) {
+std::shared_ptr<IrData> libraryIr(const std::string& path, std::string& err, bool ambisonic) {
     const std::string id = isLibraryPath(path) ? path.substr(7) : path;
     for (int i = 0; i < kNumRecipes; ++i) {
         const Recipe& r = kRecipes[i];
         if (id != r.id) continue;
         const uint64_t seed = hashId(r.id);
-        std::vector<std::vector<float>> ch = r.kind == kRoom ? synthRoom(r.room, seed) : r.kind == kAlgoCap ? captureAlgo(r.algo) : synthTexture(r.tex, seed);
+        const bool amb = ambisonic && r.kind == kRoom;
+        std::vector<std::vector<float>> ch = amb ? synthRoomAmbi(r.room, seed) : r.kind == kRoom ? synthRoom(r.room, seed) : r.kind == kAlgoCap ? captureAlgo(r.algo) : synthTexture(r.tex, seed);
         // sotto il primo modo della stanza (meta' della frequenza del modo assiale piu' basso, da 18 a 45 Hz) niente:
         // un altoparlante e un microfono veri non lo riproducono, e la somma delle riflessioni (tutte in fase) lascerebbe
         // una componente continua che gonfia i bassi e il livello (Butterworth del 4o ordine)
@@ -447,7 +574,9 @@ std::shared_ptr<IrData> libraryIr(const std::string& path, std::string& err) {
         float pk = 1e-9f;
         for (auto& c : ch) for (float x : c) pk = std::max(pk, std::fabs(x));
         for (auto& c : ch) for (auto& x : c) x *= 0.5f / pk;
-        auto ir = irFromChannels(std::move(ch), kFs, 1, 2, r.name);
+        const int mics = int(ch.size());
+        auto ir = irFromChannels(std::move(ch), kFs, 1, mics, r.name);
+        ir->ambisonic = amb;
         ir->path = "navata:" + id;
         return ir;
     }

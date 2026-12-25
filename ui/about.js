@@ -12,7 +12,7 @@ const PRICE = 20, PRICE_ALL = 30, NAG_S = 8;
 // impronta SHA-256 dell'email dell'autore (la stessa di PRECISION): l'autore e' sempre licenziato
 const OWNER_H = 'b4addd78e48686c38d096d9bbe0eb2fe59643d9ff2ea73c2535a062d78a8405c';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-let LIC = null, ACCOUNT = { email: '', valid: false }, VERSION = '1.0.2';
+let LIC = null, ACCOUNT = { email: '', valid: false }, VERSION = '1.1.0';
 
 // nel browser (prova senza plugin): stesse funzioni con localStorage
 const B = {

@@ -117,6 +117,8 @@ header { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: f
 .ri.rsub { padding-left: 22px; }
 /* pagina IR */
 #pgIr.off .sect, #pgIr.off .swc { opacity: .4; }
+#pgIr.nosplit #irPartsBox .kgrid { opacity: .35; pointer-events: none; }
+.chsel { height: 15px; padding: 0 6px; font-size: 8px; vertical-align: 1px; color: var(--teal2); }
 #pgIr.nohyb [data-k="blend"], #pgIr.nohyb .swc .row:last-of-type { opacity: .35; pointer-events: none; }
 .mkir { position: relative; flex: 1 1 240px; max-width: 300px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 8px;
   background: linear-gradient(#17191b, #101113); box-shadow: inset 0 0 0 1px rgba(95,214,198,.18); }
@@ -331,3 +333,6 @@ body.dropping::after { content: attr(data-drop); position: fixed; inset: 10px; z
 /* finestre basse (misura minima del plugin 700x420): About e richiesta email si rimpiccioliscono invece di scorrere sotto le viti */
 @media (max-height: 600px) { .ncard, .acard { zoom: .86; max-height: calc(94vh / .86); } }
 @media (max-height: 480px) { .ncard, .acard { zoom: .74; max-height: calc(94vh / .74); } }
+
+.menu .msave .tiny { background: #101214; color: #b8ae9c; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.menu .msave .tiny.on { background: linear-gradient(#f0c36a, #c48b2c); color: #0b0c0e; }

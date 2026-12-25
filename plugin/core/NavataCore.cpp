@@ -185,6 +185,7 @@ double NavataCore::tailSeconds() const {
     if (eng != kAlgo) {
         std::lock_guard<std::mutex> g(cfgMx_);
         t += ir_ && !ir_->ch.empty() ? double(ir_->ch[0].size()) / ir_->fs * std::max(1.0, p[rIrDecay]) * p[rIrSize] / 100.0 : 3.0;
+        if (p[rIrParts] > 0.5) t += std::max(p[rIrEarlyDelay], p[rIrTailDelay]) / 1000.0;
     }
     if (eng != kIr) t += std::min(30.0, p[rDecay]) * 1.3;   // ALGO, e in HYBRID l'algoritmo dopo (o accanto) la stanza
     t += fxTailSeconds(p, bpm_.load(std::memory_order_relaxed));
@@ -204,6 +205,7 @@ void NavataCore::prepare(double fs, int maxBlock, int channels) {
     engine_ = std::make_unique<Reverb>();
     engine_->setParams(p);
     engine_->prepare(fs_, lay, maxBlock_);
+    if (refreshIr(lay)) irChanged_.store(true);
     builtKey_ = Reverb::buildKey(p, ir_.get(), fs_, lay);
     if (auto c = Reverb::build(p, ir_.get(), fs_, lay, true)) engine_->offer(std::move(c));
     latest_ = engine_.get();
@@ -230,6 +232,7 @@ void NavataCore::process(const float* const* in, float* const* out, int nch, int
         for (int c = 0; c < nch; ++c) if (out[c] != in[c]) std::memmove(out[c], in[c], size_t(n) * sizeof(float));
         return;
     }
+    if (offline_.load(std::memory_order_relaxed)) syncOffline();
     // motore nuovo (cambio di formato): scambio al volo, il vecchio lo libera il thread del nucleo
     if (oldEngine_.load(std::memory_order_acquire) == nullptr) {
         if (Reverb* ne = nextEngine_.exchange(nullptr)) {
@@ -333,7 +336,17 @@ std::string NavataCore::saveState() const {
     {
         std::lock_guard<std::mutex> g(cfgMx_);
         s += ",\"format\":" + q(fmtKey_);
-        if (!irPath_.empty()) s += ",\"ir\":{\"path\":" + q(irPath_) + ",\"name\":" + q(ir_ ? ir_->name : std::string()) + "}";
+        if (!irPath_.empty()) s += ",\"ir\":{\"path\":" + q(irPath_) + ",\"name\":" + q(ir_ ? ir_->name : std::string());
+        if (!irPath_.empty()) {
+            if (irChannels_ != "auto") s += ",\"channels\":" + q(irChannels_);
+            const IrData::Place& pl = ir_ && ir_->place.count > 0 ? ir_->place : irPlace_;
+            if (pl.count > 0) {
+                char b[160];
+                std::snprintf(b, sizeof b, ",\"place\":{\"count\":%d,\"loud\":%.10g,\"start\":%.10g}", pl.count, pl.loud, pl.start);
+                s += b;
+            }
+            s += "}";
+        }
     }
     {
         std::lock_guard<std::mutex> g(mx_);
@@ -369,24 +382,35 @@ bool NavataCore::loadState(const std::string& json) {
         std::lock_guard<std::mutex> g(cfgMx_);
         const std::string fk = v.string("format", "auto");
         if (fk != fmtKey_) { fmtKey_ = fk; if (engine_) fmtDirty_.store(true); }
-        std::string path;
-        if (const JsonValue* ir = v.get("ir"); ir && ir->type == JsonValue::Object) path = ir->string("path");
-        if (path != irPath_) {
+        std::string path, channels = "auto";
+        IrData::Place place;
+        if (const JsonValue* ir = v.get("ir"); ir && ir->type == JsonValue::Object) {
+            path = ir->string("path");
+            channels = ir->string("channels", "auto");
+            if (const JsonValue* pl = ir->get("place"); pl && pl->type == JsonValue::Object) {
+                place.count = int(pl->number("count", 0)); place.loud = pl->number("loud", 0); place.start = pl->number("start", 0);
+            }
+        }
+        const bool samePlace = place.count == irPlace_.count && place.loud == irPlace_.loud && place.start == irPlace_.start;
+        irPlace_ = place;
+        if (path != irPath_ || channels != irChannels_ || !samePlace) {
             irPath_ = path;
+            irChannels_ = channels;
             ir_.reset();
             irError_.clear();
             if (!path.empty()) {
                 std::string e2;
-                ir_ = loadIr(path, e2);
+                ir_ = loadIr(path, e2, channels);
                 if (!ir_) irError_ = e2.empty() ? "missing" : e2;
             }
         }
         if (engine_ && !fmtDirty_.load()) {
+            refreshIr(latestLayout_);
             const RevParams p = snapshot();
             const std::string key = Reverb::buildKey(p, ir_.get(), fs_, latestLayout_);
             if (key != builtKey_ && latest_) {
                 if (key.empty()) { latest_->dropConvolver(); builtKey_ = key; }
-                else if (auto c = Reverb::build(p, ir_.get(), fs_, latestLayout_, true)) { if (latest_->offer(std::move(c))) builtKey_ = key; }
+                else if (auto c = Reverb::build(p, ir_.get(), fs_, latestLayout_, true)) { latest_->replacePending(std::move(c)); builtKey_ = key; }
             }
         }
     }
@@ -475,7 +499,12 @@ void NavataCore::emitIr() {
                           ir_->mics, ir_->ch.empty() ? 0.0 : double(ir_->ch[0].size()) / ir_->fs, ir_->fs);
             s += b;
             for (int k = 0; k < kBands; ++k) { std::snprintf(b, sizeof b, "%s%.3f", k ? "," : "", ir_->rtBand[k]); s += b; }
-            s += "],\"name\":" + q(ir_->name);
+            const auto& pl = ir_->place;
+        std::snprintf(b, sizeof b, "],\"mixMs\":%.1f,\"onsetMs\":%.2f,\"placeCount\":%d,\"placeMs\":%.2f,\"placeDb\":%.2f", ir_->mixMs, ir_->onsetMs, pl.count,
+                      pl.count > 0 ? ir_->onsetMs + 1000.0 * (pl.lead - pl.start) : 0.0, pl.count > 0 ? pl.ownDb : 0.0);
+        s += b;
+        s += ",\"fileChannels\":" + std::to_string(ir_->fileChannels) + ",\"routing\":" + q(ir_->routing) + ",\"channels\":" + q(irChannels_) +
+             ",\"ambisonic\":" + (ir_->ambisonic ? "true" : "false") + ",\"name\":" + q(ir_->name);
         } else if (!irPath_.empty()) {
             std::string base = irPath_;
             const size_t sl = base.find_last_of("/\\");
@@ -536,6 +565,15 @@ void NavataCore::handle(const std::string& json) {
     } else if (type == "loadIr") {
         std::lock_guard<std::mutex> g(mx_);
         irPending_ = v.string("path");
+        irPendingCh_ = v.string("channels", "auto");
+        irRequest_.store(true);
+    } else if (type == "irChannels") {   // canali di un file a 4: si rilegge lo stesso file con la scelta fatta
+        std::string path;
+        { std::lock_guard<std::mutex> g(cfgMx_); path = irPath_; }
+        if (path.empty()) return;
+        std::lock_guard<std::mutex> g(mx_);
+        irPending_ = path;
+        irPendingCh_ = v.string("key", "auto");
         irRequest_.store(true);
     } else if (type == "clearIr") {
         clearRequest_.store(true);
@@ -681,55 +719,98 @@ void NavataCore::computeCurve(const RevParams& p0) {
     emit(s + b);
 }
 
-void NavataCore::work() {
-    busy_.store(true);
-    std::vector<std::string> out;   // eventi da mandare fuori dal blocco
-    bool sendIr = false, sendLayout = false, doList = false;
-    {
-        std::lock_guard<std::mutex> g(cfgMx_);
-        delete oldEngine_.exchange(nullptr);
-        if (latest_) latest_->collect();
-        if (clearRequest_.exchange(false)) { ir_.reset(); irPath_.clear(); irError_.clear(); sendIr = true; }
-        if (irRequest_.exchange(false)) {
-            std::string path;
-            {
-                std::lock_guard<std::mutex> g2(mx_);
-                path = irPending_;
-            }
-            std::string e2;
-            auto ir = loadIr(path, e2);
-            if (ir) { ir_ = ir; irPath_ = path; irError_.clear(); }
-            else irError_ = e2.empty() ? "unreadable" : e2;
-            sendIr = true;
+// La stanza giusta per il formato e per il livello scelto: in Ambisonics con Ambi Reflections su Directional le stanze della
+// libreria si calcolano in 3o ordine; con IR Level su Place si cercano le altre posizioni dello stesso luogo.
+bool NavataCore::refreshIr(const Layout& lay) {
+    if (!ir_) return false;
+    const RevParams p = snapshot();
+    if (int(p[rEngine]) == kAlgo) return false;
+    bool changed = false;
+    if (libraryIsRoom(irPath_)) {
+        const bool want = p[rErDir] > 0.5 && (lay.fmt == Fmt::Ambi1 || lay.fmt == Fmt::Ambi2 || lay.fmt == Fmt::Ambi3);
+        if (want != ir_->ambisonic) {
+            std::string e;
+            if (auto n = loadIr(irPath_, e, "auto", want)) { ir_ = n; changed = true; }
         }
-        doList = listRequest_.exchange(false);
-        if (engine_ && fmtDirty_.exchange(false)) {
-            const Layout lay = fmtKey_ == "auto" ? layoutFor(nch_) : layoutFromKey(fmtKey_, nch_);
-            const RevParams p = snapshot();
-            auto ne = std::make_unique<Reverb>();
-            ne->setParams(p);
-            ne->prepare(fs_, lay, maxBlock_);
-            builtKey_ = Reverb::buildKey(p, ir_.get(), fs_, lay);
-            if (auto c = Reverb::build(p, ir_.get(), fs_, lay, true)) ne->offer(std::move(c));
-            latest_ = ne.get();
-            latestLayout_ = lay;
-            delete nextEngine_.exchange(ne.release());
-            sendLayout = true;
-            curveGen_ = 0;
+    }
+    if (int(p[rIrLevel]) == lvPlace && ir_->place.count == 0) {
+        auto n = std::make_shared<IrData>(*ir_);   // una copia: chi sta disegnando la curva puo' avere ancora l'altra
+        findPlace(*n, &irPlace_);
+        if (n->place.count > 0) { ir_ = n; changed = true; }
+    }
+    return changed;
+}
+
+NavataCore::Done NavataCore::applyPending(bool offline) {
+    Done done;
+    delete oldEngine_.exchange(nullptr);
+    if (latest_) latest_->collect();
+    if (clearRequest_.exchange(false)) { ir_.reset(); irPath_.clear(); irError_.clear(); irChannels_ = "auto"; irPlace_ = {}; done.ir = true; }
+    if (irRequest_.exchange(false)) {
+        std::string path, channels;
+        {
+            std::lock_guard<std::mutex> g2(mx_);
+            path = irPending_; channels = irPendingCh_;
         }
-        if (engine_ && latest_) {
-            const RevParams p = snapshot();
-            const std::string key = Reverb::buildKey(p, ir_.get(), fs_, latestLayout_);
-            if (key != builtKey_ && !latest_->convolverPending()) {
-                if (key.empty()) { latest_->dropConvolver(); builtKey_ = key; }
-                else {
-                    auto c = Reverb::build(p, ir_.get(), fs_, latestLayout_, true);
-                    if (!c) { latest_->dropConvolver(); builtKey_ = key; }
-                    else if (latest_->offer(std::move(c))) builtKey_ = key;
-                }
+        std::string e2;
+        auto ir = loadIr(path, e2, channels);
+        if (ir) { ir_ = ir; irPath_ = path; irChannels_ = channels; irPlace_ = {}; irError_.clear(); }
+        else irError_ = e2.empty() ? "unreadable" : e2;
+        done.ir = true;
+    }
+    if (engine_ && fmtDirty_.exchange(false)) {
+        const Layout lay = fmtKey_ == "auto" ? layoutFor(nch_) : layoutFromKey(fmtKey_, nch_);
+        if (refreshIr(lay)) done.ir = true;
+        const RevParams p = snapshot();
+        auto ne = std::make_unique<Reverb>();
+        ne->setParams(p);
+        ne->prepare(fs_, lay, maxBlock_);
+        builtKey_ = Reverb::buildKey(p, ir_.get(), fs_, lay);
+        if (auto c = Reverb::build(p, ir_.get(), fs_, lay, true)) ne->offer(std::move(c));
+        latest_ = ne.get();
+        latestLayout_ = lay;
+        delete nextEngine_.exchange(ne.release());
+        done.layout = true;
+    }
+    if (engine_ && latest_) {
+        if (refreshIr(latestLayout_)) done.ir = true;
+        const RevParams p = snapshot();
+        const std::string key = Reverb::buildKey(p, ir_.get(), fs_, latestLayout_);
+        // offline: si costruisce solo quando il motore puo' prenderlo subito (durante una dissolvenza si aspetta che finisca),
+        // cosi' ogni render fa gli stessi passaggi negli stessi istanti
+        if (key != builtKey_ && (offline ? latest_->canSwap() : !latest_->convolverPending())) {
+            if (key.empty()) { latest_->dropConvolver(); builtKey_ = key; }
+            else {
+                auto c = Reverb::build(p, ir_.get(), fs_, latestLayout_, true);
+                if (!c) { latest_->dropConvolver(); builtKey_ = key; }
+                else if (offline) { latest_->replacePending(std::move(c)); builtKey_ = key; }
+                else if (latest_->offer(std::move(c))) builtKey_ = key;
             }
         }
     }
+    return done;
+}
+
+void NavataCore::syncOffline() {
+    std::lock_guard<std::mutex> g(cfgMx_);
+    offlineAt_.store(nowSec());
+    const Done d = applyPending(true);
+    if (d.ir) irChanged_.store(true);
+    if (d.layout) layoutPending_.store(true);
+}
+
+void NavataCore::work() {
+    busy_.store(true);
+    bool sendIr = irChanged_.exchange(false), sendLayout = false;
+    const bool doList = listRequest_.exchange(false);
+    // durante un render offline ci pensa process(); se la DAW lascia il segno "offline" ma non sta esportando, si lavora qui
+    if (!offline_.load() || nowSec() - offlineAt_.load() > 0.5) {
+        std::lock_guard<std::mutex> g(cfgMx_);
+        const Done d = applyPending(false);
+        sendIr = sendIr || d.ir;
+        sendLayout = d.layout;
+    }
+    if (sendLayout) curveGen_ = 0;
     if (sendIr) { emitIr(); curveGen_ = 0; }
     if (sendLayout) emitLayout();
     if (doList) listIrs();
@@ -745,7 +826,6 @@ void NavataCore::work() {
             }
         }
     }
-    (void)out;
     busy_.store(false);
 }
 

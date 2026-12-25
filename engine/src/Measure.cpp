@@ -107,6 +107,7 @@ void finish(MeasureResult& r, std::vector<std::vector<float>> irs, const Measure
         size_t keep = size_t(opt.keepBeforeMs * 1e-3 * fs);
         trimAt = first > keep ? first - keep : 0;
     }
+    r.trimMs = 1000.0 * double(trimAt) / fs;
     r.irRaw.clear();
     r.irClean.clear();
     size_t maxLen = 0;
@@ -373,6 +374,7 @@ MeasureResult analyzeRecording(const std::vector<std::vector<float>>& rec, const
             r.pairs.push_back(pr);
             irs.push_back(std::move(h));
         }
+    r.timeRef = true;
     finish(r, std::move(irs), opt, true);
     return r;
 }
@@ -455,6 +457,7 @@ MeasureResult analyzeExternal(std::vector<std::vector<float>> rec, const SweepPa
     SweepParams pp = p;
     MeasureOptions o2 = opt;
     MeasureResult r = analyzeRecording(al, pp, o2);
+    r.timeRef = false;   // un altro registratore: l'istante dello sweep non si conosce
     if (shift < 0 && double(-shift) > 0.5 * p.preroll * fs) addCheck(r, "preroll-short", 0, -1, -1, -1, double(-shift) / fs);
     if (int(q.size()) < K) addCheck(r, "sweeps-missing", 2, -1, -1, -1, double(q.size()));
     if (q.size() >= 2) addCheck(r, "drift", std::fabs(ppm) > 200 ? 1 : 0, -1, -1, -1, ppm);
@@ -550,7 +553,7 @@ std::string resultJson(const MeasureResult& r) {
     j.end();
     j.num("rtMax", r.rtMax);
     j.num("suggestT", r.suggestT); j.num("suggestGap", r.suggestGap); j.num("suggestReps", r.suggestReps);
-    j.num("normGainDb", r.normGainDb);
+    j.num("normGainDb", r.normGainDb); j.num("trimMs", r.trimMs); j.raw("timeRef", r.timeRef ? "true" : "false");
     j.beginArray("bands");
     for (int b = 0; b < kBands; ++b) j.text(nullptr, bandName(b));
     j.endArray();

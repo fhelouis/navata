@@ -40,6 +40,13 @@ const P = {
   blend: { min: 0, max: 100, def: 50, unit: '%' },
   irSize: { min: 50, max: 200, def: 100, unit: '%', log: true },
   irReverse: { min: 0, max: 1, def: 0, steps: 2 },
+  irLevel: { min: 0, max: 2, def: 0, steps: 3 },
+  irParts: { min: 0, max: 1, def: 0, steps: 2 },
+  irDirect: { min: -60, max: 6, def: 0, unit: 'dB', centre: 0, cpos: 0.8 },
+  irSplit: { min: -100, max: 100, def: 0, unit: 'ms', centre: 0 },
+  irEarlyDelay: { min: 0, max: 200, def: 0, unit: 'ms' },
+  irTailDelay: { min: 0, max: 200, def: 0, unit: 'ms' },
+  erDir: { min: 0, max: 1, def: 0, steps: 2 },
   // INPUT EQ
   eqLowFreq: { min: 20, max: 1000, def: 150, unit: 'Hz', log: true },
   eqLowGain: { min: -18, max: 18, def: 0, unit: 'dB' },
@@ -159,7 +166,7 @@ function fmt(id, v) {
   const p = P[id];
   if (id === 'lowCut' && v < 20.5) return 'OFF';
   if (id === 'highCut' && v > 19900) return 'OFF';
-  if ((id === 'early' || id === 'late') && v <= -59.9) return 'OFF';
+  if ((id === 'early' || id === 'late' || id === 'irDirect') && v <= -59.9) return 'OFF';
   if ((id === 'duck' || id === 'echoDuck') && v < 0.05) return 'OFF';
   if (id === 'echoLowCut' && v < 20.5) return 'OFF';
   if (id === 'echoHighCut' && v > 19900) return 'OFF';
@@ -167,6 +174,7 @@ function fmt(id, v) {
   if (id === 'echoNote') return NOTES[Math.round(v)] || '1/8';
   if (p.unit === 'st') return (v > 0.05 ? '+' : '') + v.toFixed(1) + ' st';
   if (p.unit === 'Q') return 'Q ' + v.toFixed(2);
+  if (id === 'irSplit') return (v > 0.5 ? '+' : '') + Math.round(v) + ' ms';
   if (id === 'echoTime' && v >= 1000) return (v / 1000).toFixed(2) + ' s';
   if (id === 'specTilt') return (v > 0.5 ? '+' : '') + Math.round(v) + ' %';
   if (p.unit === 'Hz') return v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : Math.round(v) + ' Hz';
@@ -191,6 +199,14 @@ const HELP = {
   irSize: ['Stretches or shrinks the impulse, like playing a tape slower or faster: 200 % twice as long and an octave lower, 50 % half as long and an octave higher.',
     'Allunga o accorcia l\'impulso, come un nastro più lento o più veloce: 200 % lungo il doppio e un\'ottava sotto, 50 % lungo la metà e un\'ottava sopra.'],
   irReverse: ['REVERSE plays the impulse backwards: the tail swells and ends on the attack.', 'REVERSE suona l\'impulso al contrario: la coda cresce e finisce sull\'attacco.'],
+  irLevel: ['AUTO: every impulse at the same loudness, starting at the direct sound. PLACE: one level and one start for all the positions of the same place (folder), so near and far stay different. AS MEASURED: the file exactly as it is, level and time.',
+    'AUTO: ogni impulso allo stesso volume, con l\'inizio sul suono diretto. PLACE: un livello e un inizio soli per tutte le posizioni dello stesso luogo (cartella): vicino e lontano restano diversi. AS MEASURED: il file esattamente com\'è, livello e tempo.'],
+  irParts: ['CLASSIC: EARLY and LATE cross at 70-90 ms. SPLIT: direct sound, early reflections and tail become three parts, and the point between reflections and tail is found in the impulse itself. The display shows it.',
+    'CLASSIC: EARLY e LATE si incrociano a 70-90 ms. SPLIT: suono diretto, prime riflessioni e coda diventano tre parti, e il punto fra riflessioni e coda si trova dentro l\'impulso. Il display lo mostra.'],
+  irDirect: ['Level of the direct sound inside the impulse (SPLIT). Fully left it is removed: use it when the dry signal is already in the mix.', 'Livello del suono diretto dentro l\'impulso (SPLIT). Tutto a sinistra lo toglie: serve quando il segnale asciutto è già nel mix.'],
+  irSplit: ['Moves the point between early reflections and tail, up to 100 ms before or after the one found in the impulse (SPLIT).', 'Sposta il punto fra prime riflessioni e coda, fino a 100 ms prima o dopo quello trovato nell\'impulso (SPLIT).'],
+  irEarlyDelay: ['Extra delay of the early reflections alone (SPLIT). Their level is EARLY, in the SPACE page.', 'Ritardo in più per le sole prime riflessioni (SPLIT). Il loro livello è EARLY, nella pagina SPACE.'],
+  irTailDelay: ['Extra delay of the tail alone (SPLIT). Its level is LATE, in the SPACE page.', 'Ritardo in più per la sola coda (SPLIT). Il suo livello è LATE, nella pagina SPACE.'],
   irMake: ['Make your own impulses. MEASURE A SPACE opens the NAVATA app: it plays a sweep in a real space, records it and computes the impulse. LOAD AUDIO uses any WAV as a space (a clap, a snare, a texture). IR FOLDER opens Documents/FCP NAVATA/IR. You can also drop an audio file on the panel.',
     'Fai i tuoi impulsi. MISURA UNO SPAZIO apre l\'app NAVATA: suona uno sweep in uno spazio vero, lo registra e calcola l\'impulso. APRI AUDIO usa qualsiasi WAV come spazio (un battito di mani, un rullante, una texture). CARTELLA IR apre Documenti/FCP NAVATA/IR. Puoi anche trascinare un file audio sul pannello.'],
   hybView: ['In HYBRID choose the room (ROOM) and the algorithm with its machine (ALGO) here: both play together.', 'In HYBRID qui scegli la stanza (STANZA) e l\'algoritmo con la sua macchina (ALGO): suonano insieme.'],
@@ -279,7 +295,7 @@ let USER_PRESETS = [];
 function allPresets() {
   const a = [{ name: 'Init', p: {} }];
   for (const g of FC_PRESETS) for (const it of g.items) a.push(it);
-  for (const u of USER_PRESETS) a.push({ name: u.name, values: u.values, ir: u.ir, user: true });
+  for (const u of USER_PRESETS) a.push({ name: u.name, values: u.values, ir: u.ir, irCh: u.irCh, user: true });
   return a;
 }
 
@@ -422,7 +438,7 @@ function choice(id, box, labels, cls, sub) {
     b.addEventListener('mouseenter', () => showHelp(id)); b.addEventListener('mouseleave', () => showHelp(null));
     box.append(b); return b;
   });
-  widgets[id] = () => { bs.forEach((b, i) => b.classList.toggle('on', Math.round(V[id]) === i)); if (id === 'engine' || id === 'type') modeUi(); };
+  widgets[id] = () => { bs.forEach((b, i) => b.classList.toggle('on', Math.round(V[id]) === i)); if (id === 'engine' || id === 'type' || id === 'irParts') modeUi(); if (id === 'irLevel') showRoomInfo(); };
   widgets[id]();
   return bs;
 }
@@ -603,6 +619,10 @@ function buildPages() {
   mk.innerHTML = '<div class="stitle" id="mkTitle"></div><p id="mkText"></p><div class="mkb"></div>';
   const mb = mk.querySelector('.mkb');
   const mkBtn = (key, fn) => { const b = el('button', 'tiny mk', ''); b.dataset.mk = key; b.onclick = fn; mb.append(b); return b; };
+  // diretto, prime riflessioni, coda (IR Parts su SPLIT)
+  const parts = sect('PARTS', 'auto auto', col(knob('irDirect', 'DIRECT', S, { ticks: 11, text: [[0, 'OFF'], [0.8, '0'], [1, '+6']] }), knob('irEarlyDelay', 'EARLY DLY', S, { ticks: 9, text: [[0, '0'], [0.5, '100'], [1, '200']] })),
+    col(knob('irSplit', 'SPLIT', S, { ticks: 9, text: [[0, '-100'], [0.5, '0'], [1, '+100']] }), knob('irTailDelay', 'TAIL DLY', S, { ticks: 9, text: [[0, '0'], [0.5, '100'], [1, '200']] })));
+  parts.id = 'irPartsBox';
   mkBtn('measure', () => openNavata('app'));
   mkBtn('load', pickFile);
   mkBtn('folder', () => openNavata('irFolder'));
@@ -610,7 +630,9 @@ function buildPages() {
     sect('IMPULSE', 'auto auto', knob('irDecay', 'DECAY', B, { ticks: 13, minor: 2, text: [[0, '×.25'], [pos('irDecay', 0.5), '×.5'], [pos('irDecay', 1), '×1'], [1, '×2']] }),
       col(knob('irSize', 'SIZE', S, { ticks: 9, text: [[0, '50'], [pos('irSize', 100), '100'], [1, '200']] }),
         knob('irLength', 'LENGTH', S, { ticks: 11, text: [[0, '5'], [pos('irLength', 50), '50'], [1, '100']] }))),
-    swCol('PLAY', lbl('DIRECTION'), rowOf('irReverse', ['FORWARD', 'REVERSE']), lbl('HYBRID ROUTE'), rowOf('route', ['PARALLEL', 'SERIAL'])),
+    swCol('PLAY', lbl('LEVEL AND START'), rowOf('irLevel', ['AUTO', 'PLACE', 'AS MEASURED']), lbl('PARTS'), rowOf('irParts', ['CLASSIC', 'SPLIT']),
+      lbl('DIRECTION'), rowOf('irReverse', ['FORWARD', 'REVERSE']), lbl('HYBRID ROUTE'), rowOf('route', ['PARALLEL', 'SERIAL'])),
+    parts,
     sect('HYBRID', 'auto', knob('blend', 'BLEND', B, { ticks: 11, text: [[0, 'ROOM'], [0.5, '50'], [1, 'ALGO']] })),
     mk);
   // SPECTRAL
@@ -716,7 +738,7 @@ function modeUi() {
   rack.classList.toggle('hv-room', hv === 'room'); rack.classList.toggle('hv-algo', hv === 'algo');
   hybLabels();
   const pi = document.getElementById('pgIr');
-  if (pi) { pi.classList.toggle('off', e === 0); pi.classList.toggle('nohyb', !hy); }
+  if (pi) { pi.classList.toggle('off', e === 0); pi.classList.toggle('nohyb', !hy); pi.classList.toggle('nosplit', V.irParts < 0.5); }
   if (e > 0 && !IRS.listed) { IRS.listed = true; send({ type: 'listIrs' }); }
   drawRooms(); showReadout(); fxUi();
 }
@@ -775,7 +797,32 @@ function showRoomInfo() {
   if (c.loading) { ri.textContent = T('Loading ', 'Carico ') + curRoomName() + '…'; return; }
   if (c.error) { ri.textContent = T('Cannot read ', 'Non riesco a leggere ') + (c.name || '') + ': ' + c.error; return; }
   const io = c.sources > 1 || c.mics > 2 ? `${c.sources}×${c.mics}` : c.mics === 2 ? 'STEREO' : 'MONO';
-  ri.innerHTML = `<span class="rn" title="${esc(curRoomName())}">${esc(curRoomName())}</span>RT ${c.rt > 0 ? c.rt.toFixed(2) + ' s' : '--'} · ${c.seconds.toFixed(1)} s · ${io} · ${Math.round(c.fs / 100) / 10} kHz`;
+  // Place: quante posizioni, e questa rispetto alla piu' forte e alla piu' vicina
+  const pl = Math.round(V.irLevel) !== 1 ? '' : c.placeCount > 1 ? ` · ${c.placeCount} POS ${c.placeDb > -0.05 ? '0' : c.placeDb.toFixed(1)} dB +${Math.max(0, c.placeMs - 0.5).toFixed(1)} ms` : c.placeCount === 1 ? T(' · 1 POSITION', ' · 1 POSIZIONE') : '';
+  const four = c.fileChannels === 4 ? ` <button class="tiny chsel" title="${esc(T('How the 4 channels of this file are read. Click to choose.', 'Come si leggono i 4 canali di questo file. Clic per scegliere.'))}">${CH4[c.routing] ? CH4[c.routing][0] : '4 CH'}${c.channels && c.channels !== 'auto' ? '' : ' ?'}</button>` : '';
+  ri.innerHTML = `<span class="rn" title="${esc(curRoomName())}">${esc(curRoomName())}</span>RT ${c.rt > 0 ? c.rt.toFixed(2) + ' s' : '--'} · ${c.seconds.toFixed(1)} s · ${io} · ${Math.round(c.fs / 100) / 10} kHz${pl}${four}`;
+  const cb = ri.querySelector('.chsel'); if (cb) cb.onclick = chMenu;
+}
+// file a 4 canali: true stereo, Ambisonics o quadrifonia. Il nome del file da' solo il suggerimento, la scelta resta nel progetto
+const CH4 = {
+  ts: ['TRUE STEREO', 'LL LR RL RR'], ambix: ['AMBIX', 'W Y Z X · SN3D'], fuma: ['FUMA', 'W X Y Z · W -3 dB'], quad: ['QUAD', 'L R Ls Rs'],
+};
+function chMenu(e) {
+  e.stopPropagation();
+  if (document.querySelector('.menu.ch4')) { closeMenus(); return; }
+  closeMenus();
+  const c = IRS.cur, m = el('div', 'menu ch4'), now = c.channels || 'auto';
+  m.append(el('div', 'mh', T('4 CHANNELS OF THE FILE', '4 CANALI DEL FILE')));
+  const add = (key, name, sub) => {
+    const it = el('div', 'mi' + (now === key ? ' cur' : ''), `${now === key ? '● ' : ''}${esc(name)}<small>${esc(sub)}</small>`);
+    it.onclick = () => { closeMenus(); send({ type: 'irChannels', key }); if (!H.plugin) { c.channels = key; c.routing = key === 'auto' ? 'ts' : key; } showRoomInfo(); };
+    m.append(it);
+  };
+  add('auto', T('Automatic', 'Automatico'), T('from the file name', 'dal nome del file'));
+  for (const k in CH4) add(k, CH4[k][0], CH4[k][1]);
+  const r = e.currentTarget.getBoundingClientRect();
+  placeAt(m, r.left, r.top - 8);
+  m.style.top = Math.max(6, r.top - m.offsetHeight - 6) + 'px';
 }
 async function openNavata(what) {
   if (!H.openNavata) { setHelp(T('Available inside the plugin.', 'Si può fare dentro il plugin.')); return; }
@@ -913,8 +960,26 @@ function drawCurve() {
     g.setLineDash([4, 4]); g.strokeStyle = 'rgba(240,195,106,.4)';
     g.beginPath(); g.moveTo(x(V.preDelay / 1000), Tp); g.lineTo(x(V.preDelay / 1000), By); g.stroke(); g.setLineDash([]);
   }
+  // stanza: dove finiscono il diretto e le prime riflessioni e comincia la coda
+  const mk = V.irReverse > 0.5 || V.engine < 0.5 || !IRS.cur || !IRS.cur.loaded ? null : irMarks();
+  if (mk) {
+    const split = V.irParts > 0.5, t0 = V.preDelay / 1000, xd = x(t0 + mk.direct / 1000), xs = x(t0 + mk.split / 1000);
+    g.font = '700 8px Arial'; g.textAlign = 'left';
+    const line = (px, a) => { if (px > Rx) return; g.setLineDash([2, 3]); g.strokeStyle = `rgba(95,214,198,${a})`; g.beginPath(); g.moveTo(px + 0.5, Tp); g.lineTo(px + 0.5, By); g.stroke(); g.setLineDash([]); };
+    if (split || V.irLevel > 0.5) line(xd, 0.45);
+    line(xs, split ? 0.8 : 0.35);
+    g.fillStyle = `rgba(95,214,198,${split ? 0.95 : 0.5})`;
+    if (xs < Rx - 40) g.fillText('TAIL ' + Math.round(mk.split) + ' ms', xs + 4, By - 5);
+    if (split && xs - xd > 34) { g.textAlign = 'right'; g.fillText('EARLY', xs - 4, By - 5); }
+  }
   // freeze: velo sulla coda
   if (V.freeze > 0.5) { g.fillStyle = 'rgba(95,214,198,.07)'; g.fillRect(L, Tp, P.w, P.h); }
+}
+// gli stessi conti di irMarks() nel motore (Reverb.cpp), in ms
+function irMarks() {
+  const c = IRS.cur, k = V.irSize / 100, lv = Math.round(V.irLevel);
+  const direct = lv === 2 ? (c.onsetMs || 0) * k : lv === 1 && c.placeCount > 0 ? Math.max(0, c.placeMs * k) : 0.5;
+  return { direct, split: direct + (V.irParts > 0.5 ? Math.max(5, (c.mixMs || 80) * k + V.irSplit) : 80) };
 }
 function showReadout() {
   const r = document.getElementById('readout');
@@ -963,9 +1028,10 @@ function applyValues(vals, fromUser = true) {
   }
 }
 function showPresetName(edited) { document.getElementById('presetName').textContent = UI.preset + (edited ? ' *' : ''); }
+const needIr = p => p.ir && (!IRS.cur || IRS.cur.path !== p.ir || (IRS.cur.channels || 'auto') !== (p.irCh || 'auto'));
 function loadPreset(pr) {
   applyValues(pr.values || pr.p || {});
-  if (pr.ir && (!IRS.cur || IRS.cur.path !== pr.ir)) { send({ type: 'loadIr', path: pr.ir }); IRS.cur = { path: pr.ir, name: pr.ir.split(/[\\/]/).pop(), loading: true }; showRoomInfo(); }
+  if (needIr(pr)) { send({ type: 'loadIr', path: pr.ir, channels: pr.irCh || 'auto' }); IRS.cur = { path: pr.ir, name: pr.ir.split(/[\\/]/).pop(), loading: true }; showRoomInfo(); }
   UI.preset = pr.name; showPresetName(); saveUi();
 }
 function stepPreset(d) {
@@ -1041,7 +1107,7 @@ function presetMenu() {
     const btn = sv.querySelector('button');
     if (k >= 0 && btn.dataset.ask !== n) { btn.dataset.ask = n; btn.textContent = T('Replace?', 'Sostituisci?'); return; }
     const snap = snapshot(), pr = { name: n, values: snap.values };
-    if (snap.ir && Math.round(V.engine) >= 1) pr.ir = snap.ir;   // il preset ricorda anche la stanza
+    if (snap.ir && Math.round(V.engine) >= 1) { pr.ir = snap.ir; if (snap.irCh) pr.irCh = snap.irCh; }   // il preset ricorda anche la stanza
     if (k >= 0) USER_PRESETS[k] = pr; else USER_PRESETS.push(pr);
     USER_PRESETS.sort((a, b) => a.name.localeCompare(b.name));
     saveUserPresets(); UI.preset = n; showPresetName(); saveUi(); closeMenus();
@@ -1055,11 +1121,13 @@ function presetMenu() {
   placeAt(m, r.left, r.bottom + 6);
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.menu,.sub')) { closeMenus(); e.preventDefault(); } });
-document.addEventListener('pointerdown', e => { if (!(e.target.closest && e.target.closest('.menu,.sub,#presetName,#ioBtn,#mplate'))) closeMenus(); });
+document.addEventListener('pointerdown', e => { if (!(e.target.closest && e.target.closest('.menu,.sub,#presetName,#ioBtn,#mplate,.chsel'))) closeMenus(); });
 function snapshot() {
   const s = {};
   for (const k in P) if (!LIVE.includes(k)) s[k] = V[k];
-  return { values: s, preset: UI.preset, ir: IRS.cur && IRS.cur.loaded ? IRS.cur.path : '' };
+  const c = IRS.cur && IRS.cur.loaded ? IRS.cur : null, r = { values: s, preset: UI.preset, ir: c ? c.path : '' };
+  if (c && c.channels && c.channels !== 'auto') r.irCh = c.channels;
+  return r;
 }
 function selectSlot(i) {
   if (i === UI.slot) return;
@@ -1068,7 +1136,7 @@ function selectSlot(i) {
   const s = UI.slots[i];
   if (s) {
     applyValues(s.values);
-    if (s.ir && (!IRS.cur || IRS.cur.path !== s.ir)) { send({ type: 'loadIr', path: s.ir }); IRS.cur = { path: s.ir, name: s.ir.split(/[\\/]/).pop(), loading: true }; }
+    if (needIr(s)) { send({ type: 'loadIr', path: s.ir, channels: s.irCh || 'auto' }); IRS.cur = { path: s.ir, name: s.ir.split(/[\\/]/).pop(), loading: true }; }
     UI.preset = s.preset || 'Init'; showPresetName();
   }
   refreshSlots(); saveUi();
@@ -1154,7 +1222,9 @@ H.onEvent(ev => {
   else if (ev.type === 'curve') setCurve(ev);
   else if (ev.type === 'irs') { IRS.items = ev.items || []; IRS.listed = true; drawRooms(); }
   else if (ev.type === 'ir') {
-    IRS.cur = ev.loaded ? { path: ev.path, name: ev.name || '', loaded: true, rt: ev.rt || 0, sources: ev.sources || 1, mics: ev.mics || 1, seconds: ev.seconds || 0, fs: ev.fs || 48000 }
+    IRS.cur = ev.loaded ? { path: ev.path, name: ev.name || '', loaded: true, rt: ev.rt || 0, sources: ev.sources || 1, mics: ev.mics || 1, seconds: ev.seconds || 0, fs: ev.fs || 48000,
+      mixMs: ev.mixMs || 80, onsetMs: ev.onsetMs || 0, placeCount: ev.placeCount || 0, placeMs: ev.placeMs || 0, placeDb: ev.placeDb || 0,
+      fileChannels: ev.fileChannels || 0, routing: ev.routing || '', channels: ev.channels || 'auto' }
       : ev.error ? { path: ev.path, name: ev.name || ev.path, error: ev.error } : null;
     drawRooms(); showReadout(); showCurRoom(); if (!H.plugin) fakeCurve();
   }
@@ -1239,6 +1309,17 @@ function ioMenu(e) {
         c.append(it);
       }
     }
+  }
+  if (/^ambi/.test(IO.key)) {
+    m.append(el('div', 'mh', T('EARLY REFLECTIONS', 'PRIME RIFLESSIONI')));
+    const row = el('div', 'msave');
+    ['DIFFUSE', 'DIRECTIONAL'].forEach((n, i) => {
+      const b = el('button', 'tiny' + (Math.round(V.erDir) === i ? ' on' : ''), n);
+      b.onclick = () => { send({ type: 'begin', id: 'erDir' }); setParam('erDir', i, true); send({ type: 'end', id: 'erDir' }); closeMenus(); };
+      row.append(b);
+    });
+    m.append(row, el('div', 'mempty', T('DIRECTIONAL: every early reflection comes from its own direction, and the rooms of the NAVATA library play in 3rd order Ambisonics. DIFFUSE: as in version 1.0.',
+      'DIRECTIONAL: ogni prima riflessione arriva da una sua direzione, e le stanze della libreria NAVATA suonano in Ambisonics di 3º ordine. DIFFUSE: come nella 1.0.')));
   }
   m.append(el('div', 'mempty', T('Ambisonics: only W feeds the reverb, the diffuse tail comes out on every order (AmbiX, N3D or FuMa on the bus). WFS and octophony: each channel gets its own decorrelated tail.',
     'Ambisonics: solo W entra nel riverbero, la coda diffusa esce su tutti gli ordini (sul bus AmbiX, N3D o FuMa). WFS e ottofonia: ogni canale ha la sua coda decorrelata.')));

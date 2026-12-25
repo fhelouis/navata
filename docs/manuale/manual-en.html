@@ -168,7 +168,7 @@
 <table><tr><th>Channels</th><th>How NAVATA reads them</th></tr>
 <tr><td>1</td><td>mono: one response, heard on every output</td></tr>
 <tr><td>2</td><td>stereo: left and right microphone</td></tr>
-<tr><td>4</td><td>true stereo, in the order L→L, L→R, R→L, R→R (if the name contains "ambi", "foa", "b-format" or "quad", it is read as four separate channels)</td></tr>
+<tr><td>4</td><td>true stereo, in the order L→L, L→R, R→L, R→R (if the name contains "ambi", "foa", "b-format" or "quad", it is read as four separate channels). The name is only a hint: the button under the list of rooms (for example <b>TRUE STEREO ?</b>) lets you choose True Stereo, AmbiX, FuMa or Quad, and the choice is saved in the project</td></tr>
 <tr><td>NAVATA measurements</td><td>the report saved next to the impulse says how many sources and microphones there are</td></tr></table>
 <p>You can also <b>drag an audio file onto the NAVATA window</b> (Mac): it becomes the impulse, and from ALGORITHMS NAVATA switches to ROOMS · IR by itself.</p>
 <div class="fig small"><img src="shots/navata-drop-en.jpg"><i>Dragging a file onto the window.</i></div>
@@ -183,6 +183,18 @@
 <tr><td>IR Length</td><td class="r">5 … 100 % (100)</td><td>Keeps only the first part of the room, with a smooth end.</td></tr>
 <tr><td>REVERSE</td><td class="r">Off / On</td><td>Plays the impulse backwards: the tail swells and ends on the attack.</td></tr>
 <tr><td>Attack · Early · Late</td><td class="r">as in SPACE</td><td>On a room: a fade-in up to 300 ms, the level of the first 70 ms and of the tail.</td></tr></table>
+<h3>LEVEL AND START</h3>
+<table><tr><th>Choice</th><th>What it does</th></tr>
+<tr><td>AUTO</td><td>Every impulse at the same loudness, starting at the direct sound: changing room does not change the level. This is how NAVATA has always worked.</td></tr>
+<tr><td>PLACE</td><td>One level and one start for all the positions of the same place: the positions of a measurement made with the NAVATA app, or the files of the same folder with the same number of channels. The loudest position plays as in AUTO, the others keep their distance in dB and in milliseconds. For measurements made with the NAVATA app it undoes the gain given to each file. Under the list you read how many positions it found and where the current one stands. The level is saved in the project, even if you add files to the folder later.</td></tr>
+<tr><td>AS MEASURED</td><td>The file exactly as it is: no trimming, no gain, no fades. The same signal on all inputs comes out convolved with the original impulse.</td></tr></table>
+<p>The rooms of the NAVATA library are different places: with PLACE they stay as in AUTO.</p>
+<h3>PARTS: direct sound, early reflections, tail</h3>
+<p><b>CLASSIC</b>: EARLY and LATE cross between 70 and 90 ms. <b>SPLIT</b>: three separate parts. NAVATA finds the point where the reflections become a tail (from the echo density) and the display shows it with a line.</p>
+<table><tr><th>Control</th><th>Values</th><th>What it does</th></tr>
+<tr><td>IR Direct</td><td class="r">OFF … +6 dB (0)</td><td>Level of the direct sound. OFF removes it and the room is realigned to the first reflection (with AS MEASURED the timing does not change).</td></tr>
+<tr><td>IR Split</td><td class="r">−100 … +100 ms (0)</td><td>Moves the point between reflections and tail from the one found.</td></tr>
+<tr><td>IR Early Delay · IR Tail Delay</td><td class="r">0 … 200 ms (0)</td><td>Extra delay for the reflections alone or for the tail alone. Their levels are Early and Late, in the SPACE page.</td></tr></table>
 <p>When you change these controls, NAVATA builds the new impulse in the background and crossfades to it, with no gaps.</p>
 <h3>HYBRID</h3>
 <p>In HYBRID the left panel has two tabs: <b>ROOM</b> (the room browser) and <b>ALGO</b> (machine and type). Both play.</p>
@@ -287,7 +299,7 @@
 <tr><td>Mono · Stereo</td><td class="r">1 · 2</td><td>one or two inputs</td></tr>
 <tr><td>Quad · Octophony</td><td class="r">4 · 8</td><td>every channel feeds the space; the outputs are decorrelated</td></tr>
 <tr><td>5.1 · 7.1 · 7.1.4</td><td class="r">6 · 8 · 12</td><td>the LFE gets no reverb and does not feed it</td></tr>
-<tr><td>Ambisonics 1st · 2nd · 3rd order</td><td class="r">4 · 9 · 16</td><td>the reverb listens to W and answers on all components: a diffuse field around the listener; Width scales the higher orders</td></tr>
+<tr><td>Ambisonics 1st · 2nd · 3rd order</td><td class="r">4 · 9 · 16</td><td>the reverb listens to W and answers on all components: a diffuse field around the listener; Width scales the higher orders. In the format menu, EARLY REFLECTIONS on <b>DIRECTIONAL</b> gives each early reflection its own direction and plays the library rooms in third-order Ambisonics</td></tr>
 <tr><td>Discrete</td><td class="r">up to 16</td><td>loudspeaker arrays, wave field synthesis, installations</td></tr></table>
 <p>The footer button shows the format of the track (for example <b>STEREO</b> or <b>7.1.4 ATMOS BED</b>; a star means you chose it by hand) and opens the menu of formats and of <b>channel order</b>, separate for input and output: NAVATA also converts from one order to the other.</p>
 <div class="fig small"><img src="shots/navata-io-en.jpg"><i>The format and channel order menu on a 7.1.4 track.</i></div>
@@ -391,5 +403,6 @@
 
 <h2 id="history">25. Version history</h2>
 <table><tr><th>Version</th><th>Date</th><th>What's new</th></tr>
+<tr><td>1.1.0</td><td class="r">December 2026</td><td>Level and start of the impulse (AUTO, PLACE, AS MEASURED), format choice for 4-channel files, impulse split into direct sound, reflections and tail with an estimated transition, directional early reflections in Ambisonics, renders with rooms always start the same way. The new features start switched off: projects made with 1.0 sound the same.</td></tr>
 <tr><td>1.0.0</td><td class="r">December 2026</td><td>First release: ALGORITHMS with nine types and eleven machines, ROOMS · IR with the NAVATA library of 34 spaces and your measurements, HYBRID, input EQ, ECHO, SPECTRAL, about 80 presets, multichannel up to 7.1.4 and third-order Ambisonics, NAVATA SCOPE, banks for Ableton Push. AU and VST3 for macOS; VST3 Beta for Windows and Linux.</td></tr></table>
 </body></html>

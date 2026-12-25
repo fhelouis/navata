@@ -48,13 +48,14 @@ app.whenReady().then(async () => {
   for (const lang of LANGS) {
     const w = new BrowserWindow({ width: 1240, height: 884, useContentSize: true, show: false, backgroundColor: '#121315' });
     await w.loadURL(ui);
-    await w.webContents.executeJavaScript(`localStorage.setItem('navata.email','demo@example.com'); localStorage.setItem('navata.lang','${lang}'); sessionStorage.setItem('navata.nag','1'); void 0`);
+    await w.webContents.executeJavaScript(`localStorage.setItem('navata.email','demo@example.com'); localStorage.setItem('navata.lang','${lang}'); localStorage.setItem('navata.guide','1'); sessionStorage.setItem('navata.nag','1'); void 0`);
     await new Promise(r => { w.webContents.once('did-finish-load', r); w.webContents.reload(); });
     await wait(8000);
     for (const sh of SHOTS) {
       w.setContentSize(1240, sh === 'small' ? 640 : 884); await wait(400);
       await w.webContents.executeJavaScript(STATE[sh] + ' void 0');
       await wait(sh === 'support' ? 2600 : ['ambi', 'sono'].includes(sh) ? 9000 : 3000);
+      await w.webContents.executeJavaScript("document.querySelectorAll('.fcpg').forEach(o => o.remove()); void 0"); await wait(200);  // la guida a riquadri non deve coprire le immagini (1.1)
       const img = await w.webContents.capturePage();
       fs.writeFileSync(path.join(out, `navata-${sh}-${lang}.jpg`), img.toJPEG(88));
       console.log('shot', sh, lang);

@@ -242,11 +242,14 @@ public:
         mainReady_ = true;
         addAudioInput(STR16("Input"), SpeakerArr::kStereo);
         addAudioOutput(STR16("Output"), SpeakerArr::kStereo);
-        for (int k = 0; k < NavataCore::paramCount(); ++k) {  // ordine per Ableton Live / Push (banchi da 8), id del motore
+        // i 58 parametri della 1.0, poi Bypass, poi quelli aggiunti dopo: la posizione dei vecchi nella lista non cambia
+        const int first = navata::rIrLevel;
+        for (int k = 0; k < first; ++k) {  // ordine per Ableton Live / Push (banchi da 8), id del motore
             const int i = NavataCore::hostOrder(k);
             parameters.addParameter(new RealParam(ParamID(i), navata::paramInfo(i)));
         }
         parameters.addParameter(STR16("Bypass"), nullptr, 1, 0, ParameterInfo::kCanAutomate | ParameterInfo::kIsBypass, kBypassTag);
+        for (int i = first; i < NavataCore::paramCount(); ++i) parameters.addParameter(new RealParam(ParamID(i), navata::paramInfo(i)));
 
         auto alive = alive_;
         core_.onGesture = [this, alive](int i, bool begin) {
@@ -292,6 +295,7 @@ public:
         getBusArrangement(kOutput, 0, a);
         const int ch = std::max(1, SpeakerArr::getChannelCount(a));
         lastBlock_ = std::max(16, int(setup.maxSamplesPerBlock));
+        core_.setOffline(setup.processMode == kOffline);   // esportazione: niente lavoro lasciato al thread del nucleo
         core_.prepare(setup.sampleRate, lastBlock_, ch);
         return SingleComponentEffect::setupProcessing(setup);
     }
@@ -382,5 +386,5 @@ private:
 
 BEGIN_FACTORY_DEF("FCP Plugins", "https://felicianochiriaco.it", "")
 DEF_CLASS2(INLINE_UID_FROM_FUID(kNavataUid), PClassInfo::kManyInstances, kVstAudioEffectClass, "FCP NAVATA",
-           0, "Fx|Reverb", "1.0.2", kVstVersionString, NavataVst::create)
+           0, "Fx|Reverb", "1.1.0", kVstVersionString, NavataVst::create)
 END_FACTORY

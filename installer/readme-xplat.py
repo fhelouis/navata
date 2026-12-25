@@ -158,8 +158,8 @@ for plat in ('win', 'linux'):
     os.makedirs(d, exist_ok=True)
     nl = '\r\n' if plat == 'win' else '\n'
     for name, title, about, inst, legal in (
-            ('README - License and privacy.txt', 'FCP NAVATA 1.0 · License and privacy', ABOUT_EN, INSTALL_EN[plat], LEGAL_EN),
-            ('LEGGIMI - Licenza e privacy.txt', 'FCP NAVATA 1.0 · Licenza e privacy', ABOUT_IT, INSTALL_IT[plat], LEGAL_IT)):
+            ('README - License and privacy.txt', 'FCP NAVATA 1.1 · License and privacy', ABOUT_EN, INSTALL_EN[plat], LEGAL_EN),
+            ('LEGGIMI - Licenza e privacy.txt', 'FCP NAVATA 1.1 · Licenza e privacy', ABOUT_IT, INSTALL_IT[plat], LEGAL_IT)):
         text = title + '\n' + '=' * len(title) + '\n\n' + about + '\n' + inst + '\n' + legal
         with open(os.path.join(d, name), 'w', encoding='utf-8', newline='') as f:
             if plat == 'win': f.write('\ufeff')

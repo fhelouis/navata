@@ -23,7 +23,15 @@ struct LibItem {
 
 const std::vector<LibItem>& libraryItems();
 bool isLibraryPath(const std::string& path);
-// Calcola la stanza (stereo, 48 kHz). nullptr se l'id non esiste.
-std::shared_ptr<IrData> libraryIr(const std::string& path, std::string& err);
+// Calcola la stanza (stereo, 48 kHz; ambisonic: 16 canali AmbiX, solo per le stanze). nullptr se l'id non esiste.
+std::shared_ptr<IrData> libraryIr(const std::string& path, std::string& err, bool ambisonic = false);
+bool libraryIsRoom(const std::string& path);   // stanza a parallelepipedo (si puo' calcolare in Ambisonics)
+
+// Armoniche sferiche reali fino al 3o ordine, ACN / SN3D (AmbiX), per una direzione (vettore unitario: x avanti, y sinistra, z alto)
+void ambiGains(double x, double y, double z, double out[16]);
+// Riflessioni di una stanza a parallelepipedo con la loro direzione, dalla piu' vicina: ritardo rispetto al diretto (m),
+// attenuazione per distanza, numero di pareti toccate, direzione d'arrivo.
+struct Reflection { double extra, dist; int walls; double x, y, z; };
+std::vector<Reflection> shoeboxReflections(double L, double W, double H, int count);
 
 }  // namespace navata

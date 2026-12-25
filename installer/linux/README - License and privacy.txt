@@ -1,4 +1,4 @@
-FCP NAVATA 1.0 · License and privacy
+FCP NAVATA 1.1 · License and privacy
 ====================================
 
 FCP NAVATA is a reverb with two souls. ROOMS · IR is a convolution reverb with a library of

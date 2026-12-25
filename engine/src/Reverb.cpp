@@ -9,14 +9,19 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <atomic>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <map>
+#include <mutex>
 #include <random>
 #include <sstream>
 
 #include "navata/Acoustics.h"
 #include "navata/Json.h"
 #include "navata/Measure.h"
+#include "navata/Platform.h"
 #include "navata/Wav.h"
 
 namespace navata {
@@ -243,6 +248,14 @@ static const RevParamInfo kInfo[kNumRevParams] = {
     {"blend", "Hybrid Blend", 0, 100, 50, "%", 0, false},           // 0 solo stanza, 100 solo algoritmo
     {"irSize", "IR Size", 50, 200, 100, "%", 0, true},              // stiramento dell'impulso (come un nastro piu' lento)
     {"irReverse", "IR Reverse", 0, 1, 0, "", 2, false},
+    // dalla 1.1: i valori predefiniti sono il comportamento della 1.0
+    {"irLevel", "IR Level", 0, 2, 0, "", 3, false},                 // Auto, Place, As Measured
+    {"irParts", "IR Parts", 0, 1, 0, "", 2, false},                 // Classic (diretto in Early, 70-90 ms), Split
+    {"irDirect", "IR Direct", -60, 6, 0, "dB", 0, false},
+    {"irSplit", "IR Split", -100, 100, 0, "ms", 0, false},          // spostamento del passaggio stimato
+    {"irEarlyDelay", "IR Early Delay", 0, 200, 0, "ms", 0, false},
+    {"irTailDelay", "IR Tail Delay", 0, 200, 0, "ms", 0, false},
+    {"erDir", "Ambi Reflections", 0, 1, 0, "", 2, false},           // Diffuse, Directional
 };
 static_assert(sizeof(kInfo) / sizeof(kInfo[0]) == kNumRevParams, "tabella dei parametri");
 const RevParamInfo& revParamInfo(int i) { return kInfo[std::max(0, std::min(kNumRevParams - 1, i))]; }
@@ -264,6 +277,9 @@ const char* revSwitchLabel(int i, int v) {
     if (i == rEchoNote) return echoNoteName(v);
     if (i == rSpecPos) return v ? "After Reverb" : "Before Reverb";
     if (i == rMachine) return machineName(v);
+    if (i == rIrLevel) { static const char* e[3] = {"Auto", "Place", "As Measured"}; return e[std::max(0, std::min(2, v))]; }
+    if (i == rIrParts) return v ? "Split" : "Classic";
+    if (i == rErDir) return v ? "Directional" : "Diffuse";
     return v ? "On" : "Off";
 }
 const char* machineName(int m) { return kMachines[std::max(0, std::min(kNumMachines - 1, m))].name; }
@@ -366,12 +382,142 @@ std::shared_ptr<IrData> irFromChannels(std::vector<std::vector<float>> ch, doubl
         const double a = ir->rtBand[4], b = ir->rtBand[5];
         ir->rt = a > 0 && b > 0 ? 0.5 * (a + b) : std::max(a, b);
         if (ir->rt <= 0) { Params pr = analyze(h, t0, fs); ir->rt = pr.t30Valid ? pr.t30 : pr.t20 > 0 ? pr.t20 : pr.edt; }
+        ir->mixMs = mixingTimeMs(h, t0, fs);
+        size_t first = t0;
+        for (const auto& c : ir->ch) if (!c.empty()) first = std::min(first, onsetIndex(c));
+        ir->onsetMs = 1000.0 * double(first) / fs;
     }
+    static std::atomic<unsigned long long> serial{0};
+    ir->serial = ++serial;
+    ir->fileChannels = n;
     return ir;
 }
 
-std::shared_ptr<IrData> loadIr(const std::string& path, std::string& err) {
-    if (isLibraryPath(path)) return libraryIr(path, err);   // stanze della libreria NAVATA: calcolate, non lette
+// Densita' degli echi normalizzata: in una finestra di 20 ms, la parte dei campioni oltre la deviazione standard divisa per
+// quella di un rumore gaussiano (0,3173). Poche riflessioni: vicino a 0; coda diffusa: 1. Il passaggio e' il primo istante a 1.
+double mixingTimeMs(const std::vector<float>& h, size_t onset, double fs) {
+    const size_t win = size_t(0.02 * fs), hop = std::max<size_t>(1, size_t(0.001 * fs));
+    double best = 0, bestT = 80;
+    for (size_t t = onset; t + win < h.size() && t < onset + size_t(0.4 * fs); t += hop) {
+        double e = 0;
+        for (size_t i = 0; i < win; ++i) e += double(h[t + i]) * h[t + i];
+        if (e <= 0) break;
+        const float sd = float(std::sqrt(e / double(win)));
+        size_t out = 0;
+        for (size_t i = 0; i < win; ++i) if (std::fabs(h[t + i]) > sd) ++out;
+        const double eta = double(out) / double(win) / 0.3173, ms = 1000.0 * (double(t - onset) + 0.5 * double(win)) / fs;
+        if (eta >= 1.0) return std::max(10.0, std::min(250.0, ms));
+        if (eta > best) { best = eta; bestT = ms; }
+    }
+    return best > 0.85 ? std::max(10.0, std::min(250.0, bestT)) : 80.0;   // mai diffusa: il valore classico
+}
+
+const std::vector<std::string>& irChannelKeys() {
+    static const std::vector<std::string> k = {"auto", "ts", "ambix", "fuma", "quad"};
+    return k;
+}
+
+IrMarks irMarks(const RevParams& p, const IrData& ir) {
+    IrMarks m;
+    const double sizeK = clampd(p[rIrSize], 50, 200) / 100.0;
+    const int lv = int(p[rIrLevel]);
+    m.direct = lv == lvMeasured ? ir.onsetMs * sizeK
+             : lv == lvPlace && ir.place.count > 0 ? std::max(0.0, (ir.onsetMs + 1000.0 * (ir.place.lead - ir.place.start)) * sizeK) : 0.5;
+    m.split = m.direct + (p[rIrParts] > 0.5 ? std::max(5.0, ir.mixMs * sizeK + clampd(p[rIrSplit], -100, 100)) : 80.0);
+    return m;
+}
+
+// ---------------------------------------------------------------- luogo: livello e inizio comuni a tutte le posizioni
+namespace {
+struct FileMeta { bool ok = false; int nch = 0; double loud = 0, onset = 0, lead = 0, undoDb = 0; };
+// report.json dell'app accanto al file: guadagno dato alla risposta e istante vero del primo campione
+void readReport(const std::string& dir, double onset, double& lead, double& undoDb) {
+    std::ifstream f(platform::fsPath(dir + "/report.json"));
+    if (!f) return;
+    std::stringstream ss; ss << f.rdbuf();
+    JsonValue v; std::string e;
+    if (!JsonValue::parse(ss.str(), v, e) || v.type != JsonValue::Object) return;
+    undoDb = v.number("normGainDb", 0);
+    double first = 1e9;
+    if (const JsonValue* pr = v.get("pairs"); pr && pr->type == JsonValue::Array)
+        for (const auto& q : pr->arr) first = std::min(first, q.number("delayMs", 1e9));
+    // tempi assoluti solo se la misura ne ha uno (sweep suonato e registrato dalla stessa scheda): fino a mezzo secondo
+    if (v.boolean("timeRef", true) && first >= 0 && first < 500) lead = std::max(0.0, first / 1000.0 - onset);
+}
+double fileLoudness(const std::vector<std::vector<float>>& ch, double fs) {   // media sui canali, riferita a 48 kHz
+    double sum = 0, r0 = 1;
+    for (size_t c = 0; c < ch.size(); ++c) {
+        double e = 0;
+        for (float x : ch[c]) e += double(x) * x;
+        if (c == 0 || ch.size() <= 4) r0 = loudRatio(ch[c], fs) / kLoudRef;
+        sum += e * r0;
+    }
+    return sum * fs / 48000.0 / double(std::max<size_t>(1, ch.size()));
+}
+FileMeta metaOf(const std::vector<std::vector<float>>& ch, double fs, const std::string& path, bool measured) {
+    FileMeta m;
+    size_t on = size_t(-1);
+    for (const auto& c : ch) if (!c.empty()) on = std::min(on, onsetIndex(c));
+    if (on == size_t(-1)) return m;
+    m.ok = true; m.nch = int(ch.size()); m.onset = double(on) / fs; m.loud = fileLoudness(ch, fs);
+    if (measured) { readReport(platform::dirOf(path), m.onset, m.lead, m.undoDb); m.loud *= std::pow(10.0, -m.undoDb / 10.0); }
+    return m;
+}
+bool measuredName(const std::string& f) { return f == "ir.wav" || f == "ir-grezza.wav"; }
+}  // namespace
+
+void findPlace(IrData& ir, const IrData::Place* known) {
+    if (ir.place.count > 0 || ir.ch.empty()) return;
+    namespace fs = std::filesystem;
+    if (ir.path.empty() || isLibraryPath(ir.path)) return;   // le stanze della libreria sono luoghi diversi: resta Auto
+    const fs::path self = platform::fsPath(ir.path);
+    std::error_code ec;
+    const std::string base = self.filename().u8string();
+    const bool measured = measuredName(base) && fs::exists(self.parent_path() / "report.json", ec);
+    const FileMeta me = metaOf(ir.ch, ir.fs, ir.path, measured);
+    if (!me.ok) return;
+    IrData::Place pl;
+    pl.lead = me.lead; pl.undoDb = me.undoDb;
+    if (known && known->count > 0 && known->loud > 0) { pl.count = known->count; pl.loud = known->loud; pl.start = known->start; pl.ownDb = 10 * std::log10(std::max(1e-30, me.loud) / pl.loud); ir.place = pl; return; }
+    std::vector<fs::path> files;
+    if (measured) {   // app: luogo / posizione / ir.wav
+        for (auto it = fs::directory_iterator(self.parent_path().parent_path(), ec); !ec && it != fs::directory_iterator(); it.increment(ec))
+            if (it->is_directory(ec) && fs::exists(it->path() / base, ec) && fs::exists(it->path() / "report.json", ec)) files.push_back(it->path() / base);
+    } else {
+        for (auto it = fs::directory_iterator(self.parent_path(), ec); !ec && it != fs::directory_iterator(); it.increment(ec))
+            if (it->is_regular_file(ec) && isAudioPath(it->path().filename().u8string())) files.push_back(it->path());
+    }
+    std::sort(files.begin(), files.end());
+    if (files.size() > 256) files.resize(256);
+    // letture gia' fatte (piu' istanze nello stesso progetto guardano lo stesso luogo)
+    static std::mutex mx;
+    static std::map<std::string, FileMeta> seen;
+    pl.count = 1; pl.loud = me.loud; pl.start = me.lead + me.onset;
+    for (const auto& f : files) {
+        if (f == self) continue;
+        const auto size = fs::file_size(f, ec);
+        if (ec || size > (uintmax_t(1) << 30)) { ec.clear(); continue; }
+        const auto when = fs::last_write_time(f, ec).time_since_epoch().count();
+        const std::string path = f.u8string(), key = path + "|" + std::to_string(size) + "|" + std::to_string(static_cast<long long>(when));
+        FileMeta m;
+        bool have = false;
+        { std::lock_guard<std::mutex> g(mx); auto it = seen.find(key); if (it != seen.end()) { m = it->second; have = true; } }
+        if (!have) {
+            WavData w; std::string e;
+            if (readAudio(path, w, e) && !w.ch.empty() && w.frames() >= 16) m = metaOf(w.ch, w.sampleRate, path, measured);
+            std::lock_guard<std::mutex> g(mx);
+            seen[key] = m;
+        }
+        if (!m.ok || m.nch != me.nch) continue;   // stesso numero di canali: stessa matrice, stessa misura
+        ++pl.count; pl.loud = std::max(pl.loud, m.loud); pl.start = std::min(pl.start, m.lead + m.onset);
+    }
+    pl.start = std::max(0.0, pl.start - 0.0005);
+    pl.ownDb = 10 * std::log10(std::max(1e-30, me.loud) / std::max(1e-30, pl.loud));
+    ir.place = pl;
+}
+
+std::shared_ptr<IrData> loadIr(const std::string& path, std::string& err, const std::string& channels, bool ambisonic) {
+    if (isLibraryPath(path)) return libraryIr(path, err, ambisonic);   // stanze della libreria NAVATA: calcolate, non lette
     WavData w;
     if (!readAudio(path, w, err)) return nullptr;
     if (w.ch.empty() || w.frames() < 16) { err = "empty"; return nullptr; }
@@ -391,12 +537,24 @@ std::shared_ptr<IrData> loadIr(const std::string& path, std::string& err) {
             }
         }
     }
-    if (S == 1 && M == 4) {  // 4 canali senza report: true stereo (LL LR RL RR), salvo file ambisonici
+    std::string routing;
+    const bool four = S == 1 && M == 4;
+    const bool chosen = four && channels != "auto" && std::find(irChannelKeys().begin(), irChannelKeys().end(), channels) != irChannelKeys().end();
+    if (chosen) {   // scelta esplicita: vale quella, qualunque sia il nome
+        routing = channels;
+        if (routing == "ts") { S = 2; M = 2; }
+        else if (routing == "fuma") {   // W X Y Z (W a -3 dB) -> AmbiX W Y Z X
+            for (auto& x : w.ch[0]) x *= 1.41421356f;
+            std::vector<float> x = std::move(w.ch[1]);
+            w.ch[1] = std::move(w.ch[2]); w.ch[2] = std::move(w.ch[3]); w.ch[3] = std::move(x);
+        }
+    } else if (four) {  // 4 canali senza report: true stereo (LL LR RL RR), salvo file ambisonici
         std::string lb = base;
         for (auto& c : lb) c = char(std::tolower((unsigned char)c));
         const bool ambi = lb.find("ambi") != std::string::npos || lb.find("foa") != std::string::npos || lb.find("bformat") != std::string::npos ||
                           lb.find("b-format") != std::string::npos || lb.find("quad") != std::string::npos;
         if (!ambi) { S = 2; M = 2; }
+        routing = !ambi ? "ts" : lb.find("quad") != std::string::npos ? "quad" : "ambix";
     }
     std::string name = base;
     const size_t dot = name.find_last_of('.');
@@ -411,6 +569,8 @@ std::shared_ptr<IrData> loadIr(const std::string& path, std::string& err) {
     }
     auto ir = irFromChannels(std::move(w.ch), w.sampleRate, S, M, name);
     ir->path = path;
+    ir->routing = routing;
+    ir->routingChosen = chosen;
     return ir;
 }
 
@@ -419,7 +579,9 @@ class Algo {
 public:
     static constexpr int L = 16;
 
-    void prepare(double fs, int nIn, int nOut, const std::vector<double>& wetGain) {
+    void prepare(double fs, int nIn, int nOut, const std::vector<double>& wetGain, bool ambi) {
+        ambi_ = ambi; erDir_ = false;
+        if (ambi) roomShape();   // calcolata qui una volta sola, non nel thread audio
         fs_ = fs; nIn_ = std::max(1, nIn); nOut_ = std::max(1, nOut);
         inRampLen_ = std::max(1, int(0.03 * fs)); inRamp_ = inRampLen_;
         smK_ = 1.0 - std::exp(-1.0 / (0.02 * fs));
@@ -480,7 +642,9 @@ public:
         type_ = t;
         machine_ = int(p[rMachine]);
         // linee: distribuite in modo logaritmico, numeri primi, tutti diversi
-        if (typeChanged || std::fabs(s - sizeTgt_) > 1e-9 || snapDelays) {
+        const bool dir = ambi_ && p[rErDir] > 0.5, dirChanged = dir != erDir_;
+        erDir_ = dir;
+        if (typeChanged || std::fabs(s - sizeTgt_) > 1e-9 || snapDelays || dirChanged) {
             sizeTgt_ = s;
             int prev = 0;
             for (int i = 0; i < L; ++i) {
@@ -495,7 +659,8 @@ public:
             // restano per 30 ms in dissolvenza incrociata con le nuove
             if (!(typeChanged || snapDelays)) { for (int m = 0; m < nOut_; ++m) erOld_[size_t(m)] = erTaps_[size_t(m)]; erXfLen_ = std::max(1, int(0.03 * fs_)); erXf_ = erXfLen_; }
             else erXf_ = 0;
-            for (int m = 0; m < nOut_; ++m) {
+            if (dir) directionalTaps(v, mc, s);
+            else for (int m = 0; m < nOut_; ++m) {
                 auto& taps = erTaps_[size_t(m)];
                 taps.clear();
                 if (v.erCount <= 0) continue;
@@ -721,6 +886,33 @@ private:
     int machine_ = -1;
     static constexpr int kMaxTaps = 40;
     struct Tap { unsigned d; float g; };
+    // Ambisonics: ogni riflessione e' una sola, con la direzione che ha in una stanza a parallelepipedo della grandezza data
+    // da Size, e arriva su tutti i canali con le armoniche sferiche di quella direzione. Tempi nella stessa finestra e
+    // stessa energia delle riflessioni diffuse: passando da un modo all'altro cambia lo spazio, non il livello.
+    static const std::vector<Reflection>& roomShape() {   // proporzioni di una sala
+        static const std::vector<Reflection> r = shoeboxReflections(1.0, 0.67, 0.41, kMaxTaps);
+        return r;
+    }
+    void directionalTaps(const Voice& v, const Machine& mc, double s) {
+        for (auto& t : erTaps_) t.clear();
+        const int n = std::min(v.erCount, kMaxTaps);
+        if (n <= 0) return;
+        const auto& shape = roomShape();
+        const double st = v.erStart * mc.erLead * s * mc.tScale, en = v.erEnd * s * mc.tScale;
+        const double x0 = shape[0].extra, x1 = shape[size_t(n - 1)].extra;
+        double g[kMaxTaps], e = 0;
+        for (int k = 0; k < n; ++k) { g[k] = std::pow(0.88, shape[size_t(k)].walls) / shape[size_t(k)].dist * ((shape[size_t(k)].walls & 1) ? -1 : 1); e += g[k] * g[k]; }
+        const double norm = v.erGain * mc.er / std::sqrt(std::max(1e-9, e));
+        for (int k = 0; k < n; ++k) {
+            const Reflection& r = shape[size_t(k)];
+            const double tm = std::min(290.0, st + (en - st) * (r.extra - x0) / std::max(1e-9, x1 - x0));
+            const unsigned d = std::max(1u, unsigned(tm * fs_ / 1000.0));
+            double Y[16];
+            ambiGains(r.x, r.y, r.z, Y);
+            for (int m = 0; m < nOut_ && m < 16; ++m) erTaps_[size_t(m)].push_back({d, float(g[k] * norm * Y[m] / std::max(1e-6, wetGain_[size_t(m)]))});
+        }
+    }
+    bool ambi_ = false, erDir_ = false;
     struct Spring {
         Line l;
         double D = 1000, Dc = -1;   // lunghezza obiettivo e corrente (scivola: Size non fa saltare la molla)
@@ -825,7 +1017,7 @@ void Reverb::prepare(double fs, const Layout& lay, int maxBlock) {
     lay_ = lay;
     maxBlock_ = std::max(16, maxBlock);
     const int nO = lay_.channels, nF = int(lay_.feeds.size());
-    algo_->prepare(fs_, nF, nO, lay_.wetGain);
+    algo_->prepare(fs_, nF, nO, lay_.wetGain, lay_.fmt == Fmt::Ambi1 || lay_.fmt == Fmt::Ambi2 || lay_.fmt == Fmt::Ambi3);
     auto mk = [&](std::vector<std::vector<float>>& v, std::vector<float*>& p, int n) {
         v.assign(size_t(n), std::vector<float>(size_t(maxBlock_), 0.f));
         p.assign(size_t(n), nullptr);
@@ -868,6 +1060,14 @@ void Reverb::prepare(double fs, const Layout& lay, int maxBlock) {
     mk(rampIn_, pRampIn_, nF);
     mk(grp_, pGrp_, nF);
     processed_ = 0;
+    settle();
+}
+
+// Tutto al posto giusto senza dissolvenze: all'inizio, e quando lo stato del progetto arriva dopo prepare() ma prima del
+// primo blocco (REAPER e altri). Prima della 1.1 in quel caso si sentiva il passaggio da ALGORITHMS a IR nei primi 0,1-0,5 s.
+void Reverb::settle() {
+    Out& o = *out_;
+    echo_->snap(); spec_->snap();
     runEng_ = int(p_[rEngine]); runType_ = int(p_[rType]);
     routeCur_ = int(p_[rRoute]) == routeSerial ? 1.0 : 0.0;
     blendCur_ = clampd(p_[rBlend], 0, 100) / 100.0;
@@ -893,6 +1093,10 @@ void Reverb::setParams(const RevParams& p) {
     echo_->set(p_, bpm_);
     spec_->set(p_);
     if (!prepared_) { design(); return; }
+    // Con la convoluzione l'inizio deve essere gia' quello giusto (il convolutore arriva da un altro thread: nella 1.0 i primi
+    // istanti di un render cambiavano da una volta all'altra). Gli algoritmi (e l'algoritmo di HYBRID) restano come nella 1.0, che li' era ripetibile:
+    // ripartire da capo sposterebbe la fase del Chorus e i mix gia' fatti non si rifarebbero uguali al bit.
+    if (processed_ == 0 && needsConvolver(p_) && int(p_[rEngine]) != kHybrid) { settle(); return; }
     if (typeChange) { out_->wetMute.tgt = 0; retune_ = true; }
     else algo_->update(p_, false);
     design();
@@ -959,8 +1163,12 @@ std::string Reverb::buildKey(const RevParams& p, const IrData* ir, double fs, co
     char b[400];
     if (int(p[rEngine]) != kAlgo) {
         if (!ir) return "ir:none";
-        std::snprintf(b, sizeof b, "ir:%p|%.4g|%.4g|%.3g|%.3g|%.3g|%.3g|%.3g|%.4g|%d|%.0f|%s", (const void*)ir, p[rIrDecay], p[rIrLength], p[rAttack],
+        std::snprintf(b, sizeof b, "ir:%llu|%.4g|%.4g|%.3g|%.3g|%.3g|%.3g|%.3g|%.4g|%d|%.0f|%s", ir->serial, p[rIrDecay], p[rIrLength], p[rAttack],
                       p[rEarly], p[rLate], p[rBass], p[rTreble], p[rIrSize], int(p[rIrReverse] > 0.5), fs, lay.key);
+        std::string k = b;
+        if (int(p[rIrLevel]) != lvAuto) { std::snprintf(b, sizeof b, "|lv%d,%d,%.4g,%.4g", int(p[rIrLevel]), ir->place.count, ir->place.loud, ir->place.start); k += b; }
+        if (p[rIrParts] > 0.5) { std::snprintf(b, sizeof b, "|parts%.3g,%.4g,%.4g,%.4g", p[rIrDirect], p[rIrSplit], p[rIrEarlyDelay], p[rIrTailDelay]); k += b; }
+        return k;
     } else {
         std::snprintf(b, sizeof b, "gen:%d|%.3g|%.3g|%.3g|%.3g|%.3g|%.0f|%s|%d", int(p[rType]), p[rDecay], p[rSize], p[rTreble], p[rAttack],
                       p[rDiffusion], fs, lay.key, lay.channels);
@@ -1005,6 +1213,73 @@ std::vector<float> velvet(double fs, double lenSec, unsigned seed, int type, dou
     for (auto& x : h) x *= g;
     return h;
 }
+
+// direzione (azimut da davanti verso sinistra, elevazione; rad) dell'altoparlante o, per decodificare una IR Ambisonics
+void speakerDir(Fmt f, int o, int n, double& az, double& el) {
+    static const double st[] = {45, -45}, qd[] = {45, -45, 135, -135}, s51[] = {30, -30, 0, 0, 110, -110},
+                        s71[] = {30, -30, 0, 0, 90, -90, 150, -150, 45, -45, 135, -135},
+                        oc[] = {22.5, -22.5, 67.5, -67.5, 112.5, -112.5, 157.5, -157.5};
+    double a = 0;
+    el = 0;
+    switch (f) {
+        case Fmt::Stereo: a = st[o & 1]; break;
+        case Fmt::Quad: a = qd[o & 3]; break;
+        case Fmt::S51: a = s51[std::min(o, 5)]; break;
+        case Fmt::S71: case Fmt::S714: a = s71[std::min(o, 11)]; if (o >= 8) el = kPi / 4; break;
+        case Fmt::Octo: a = oc[o & 7]; break;
+        case Fmt::Discrete: a = n > 1 ? 90.0 - 180.0 * o / (n - 1) : 0; break;   // schiera: da sinistra a destra
+        default: break;
+    }
+    az = a * kPi / 180.0;
+}
+
+// Diretto, prime riflessioni e coda: tre parti con un livello ciascuna, le ultime due con un ritardo.
+//  - diretto: dall'arrivo a 2,5 ms dopo il suo picco (la finestra del rapporto diretto/riverberato), sfumato in 1 ms;
+//  - passaggio fra riflessioni e coda: stimato dalla IR (IrData::mixMs), spostato da IR Split, rampa lineare di 20 ms.
+// Diretto spento: la risposta si riallinea sulla prima riflessione (non con "As Measured", dove il tempo e' assoluto).
+void splitParts(std::vector<std::vector<std::vector<float>>>& m, const RevParams& p, const IrData& ir, double fs, size_t lead, double sizeK,
+                bool ambi, bool realign) {
+    const double dG = dbLin(p[rIrDirect]), eG = dbLin(p[rEarly]), lG = dbLin(p[rLate]);
+    const size_t eD = size_t(clampd(p[rIrEarlyDelay], 0, 200) * fs / 1000.0), tD = size_t(clampd(p[rIrTailDelay], 0, 200) * fs / 1000.0);
+    const double split = std::max(5.0, ir.mixMs * sizeK + clampd(p[rIrSplit], -100, 100)) * fs / 1000.0;
+    const double hw = std::min(0.01 * fs, 0.5 * split);
+    const size_t fade = size_t(0.001 * fs), after = size_t(0.0025 * fs), near = size_t(0.015 * fs);
+    for (auto& row : m) {
+        size_t first = size_t(-1);
+        for (auto& h : row) if (!h.empty()) { const size_t on = onsetIndex(h); first = ambi ? (first == size_t(-1) ? on : first) : std::min(first, on); }
+        for (auto& h : row) {
+            if (h.empty()) continue;
+            // arrivo su questo microfono; in Ambisonics (un punto solo) vale quello di W per tutti i canali
+            size_t on = ambi ? first : onsetIndex(h);
+            if (on > first + near) on = first;
+            size_t pk = on;
+            for (size_t i = on; i < std::min(h.size(), on + size_t(0.0015 * fs)); ++i) if (std::fabs(h[i]) > std::fabs(h[pk])) pk = i;
+            const size_t end = pk + after;
+            const double c = double(lead) + 0.0005 * fs + split;
+            std::vector<float> y(h.size() + std::max(eD, tD), 0.f);
+            for (size_t i = 0; i < h.size(); ++i) {
+                const double wD = i < end ? 1.0 : i < end + fade ? 0.5 + 0.5 * std::cos(kPi * double(i - end) / double(fade)) : 0.0;
+                const double wT = clampd((double(i) - (c - hw)) / (2 * hw), 0, 1);
+                y[i] += float(h[i] * wD * dG);
+                if (wD < 1) {
+                    y[i + eD] += float(h[i] * (1 - wD) * (1 - wT) * eG);
+                    y[i + tD] += float(h[i] * (1 - wD) * wT * lG);
+                }
+            }
+            h = std::move(y);
+        }
+    }
+    if (dG > 0 || !realign) return;
+    size_t first = size_t(-1);
+    for (auto& row : m) for (auto& h : row) {
+        float pk = 0;
+        for (float x : h) pk = std::max(pk, std::fabs(x));
+        if (pk > 1e-9f) first = std::min(first, onsetIndex(h));
+    }
+    const size_t keep = size_t(0.0005 * fs) + lead;
+    if (first == size_t(-1) || first <= keep) return;
+    for (auto& row : m) for (auto& h : row) if (h.size() > first - keep) h.erase(h.begin(), h.begin() + long(first - keep));
+}
 }  // namespace
 
 std::vector<std::vector<std::vector<float>>> Reverb::shapedIr(const RevParams& p, const IrData* ir, double fs, const Layout& lay) {
@@ -1036,11 +1311,26 @@ std::vector<std::vector<std::vector<float>>> Reverb::shapedIr(const RevParams& p
     const double sizeK = clampd(p[rIrSize], 50, 200) / 100.0;
     const double ratio = ir->fs / fs / sizeK;
     for (const auto& c : ir->ch) chs.push_back(std::fabs(ratio - 1) < 1e-6 ? c : resample(c, ratio));
-    const int S = ir->sources, M = ir->mics;
+    const int S = ir->sources;
+    int M = ir->mics;
     // 2. percorsi: sorgente s -> ingresso s % nF; microfono per l'uscita o
     const bool ambi = lay.fmt == Fmt::Ambi1 || lay.fmt == Fmt::Ambi2 || lay.fmt == Fmt::Ambi3;
     std::vector<int> outs;
     for (int o = 0; o < nO; ++o) if (lay.wetGain[size_t(o)] > 0) outs.push_back(o);
+    if (ir->routingChosen && (ir->routing == "ambix" || ir->routing == "fuma") && !ambi && S == 1 && M == 4) {
+        // file dichiarato B-format su un'uscita ad altoparlanti: un microfono cardioide virtuale verso ogni altoparlante
+        std::vector<std::vector<float>> dec;
+        for (int o : outs) {
+            double az, el;
+            speakerDir(lay.fmt, o, nO, az, el);
+            const float gx = float(0.5 * std::cos(az) * std::cos(el)), gy = float(0.5 * std::sin(az) * std::cos(el)), gz = float(0.5 * std::sin(el));
+            std::vector<float> h(chs[0].size());
+            for (size_t i = 0; i < h.size(); ++i) h[i] = 0.5f * chs[0][i] + gy * chs[1][i] + gz * chs[2][i] + gx * chs[3][i];
+            dec.push_back(std::move(h));
+        }
+        chs = std::move(dec);
+        M = int(chs.size());
+    }
     for (int s = 0; s < S; ++s) {
         const int f = s % nF;
         for (size_t oi = 0; oi < outs.size(); ++oi) {
@@ -1072,12 +1362,30 @@ std::vector<std::vector<std::vector<float>>> Reverb::shapedIr(const RevParams& p
         }
         E += e; ++nE;
     }
-    const double norm = feedScale / std::sqrt(std::max(1e-12, E / std::max(1, nE)));
+    double norm = feedScale / std::sqrt(std::max(1e-12, E / std::max(1, nE)));
     // 4. inizio comune (taglia il silenzio prima del suono diretto, conserva i tempi fra i canali)
     size_t onset = size_t(-1);
     for (auto& row : m) for (auto& h : row) if (!h.empty()) onset = std::min(onset, onsetIndex(h));
     if (onset == size_t(-1)) return m;
-    const size_t cut = onset > size_t(0.0005 * fs) ? onset - size_t(0.0005 * fs) : 0;
+    size_t cut = onset > size_t(0.0005 * fs) ? onset - size_t(0.0005 * fs) : 0;
+    // livello e inizio non automatici: il diretto non e' piu' all'inizio della risposta ma 'lead' campioni dopo
+    size_t pad = 0, lead = 0;
+    const int level = int(p[rIrLevel]);
+    const bool asMeasured = level == lvMeasured;
+    if (asMeasured || (level == lvPlace && ir->place.count > 0)) {
+        const double feeds = double(nF) / std::max(1, std::min(S, nF));      // ingressi che alimentano ogni sorgente
+        const double rateK = ir->fs / fs / std::sqrt(sizeK);                 // stesso guadagno del filtro a un'altra frequenza
+        if (asMeasured) {   // guadagno unitario: un segnale uguale su tutti gli ingressi esce convoluto con la IR com'e'
+            norm = rateK / feeds;
+            lead = cut; cut = 0;
+        } else {            // un guadagno solo per il luogo: la posizione piu' forte suona come in Auto, le altre restano sotto
+            const auto& pl = ir->place;
+            norm = rateK * std::pow(10.0, -pl.undoDb / 20.0) / std::sqrt(std::max(1e-18, feeds * feeds * S * pl.loud * 48000.0 / fs));
+            const long from = std::lround((pl.start - pl.lead) * sizeK * fs), was = long(cut);
+            if (from >= 0) cut = std::min(size_t(from), cut); else { cut = 0; pad = size_t(std::min<long>(-from, long(fs))); }
+            lead = size_t(was - long(cut)) + pad;
+        }
+    }
     // 5. forma: decadimento per banda, lunghezza, attack, early/late
     const double irDecay = clampd(p[rIrDecay], 0.25, 2.0), bass = clampd(p[rBass], 0.25, 4), treble = clampd(p[rTreble], 0.1, 2);
     const double lenPct = clampd(p[rIrLength], 5, 100) / 100.0;
@@ -1097,6 +1405,7 @@ std::vector<std::vector<std::vector<float>>> Reverb::shapedIr(const RevParams& p
             if (h.empty()) continue;
             h.erase(h.begin(), h.begin() + long(std::min(cut, h.size())));
             for (auto& x : h) x = float(x * norm);
+            if (pad) h.insert(h.begin(), pad, 0.f);
             if (reshape) {
                 auto bands = octaveSplit(h, fs);
                 std::fill(h.begin(), h.end(), 0.f);
@@ -1105,35 +1414,43 @@ std::vector<std::vector<std::vector<float>>> Reverb::shapedIr(const RevParams& p
                     const double rate = 6.907755 / rtB[b] * (1.0 / k - 1.0);  // ln(1000)/RT * (1/k - 1)
                     const auto& bb = bands[size_t(b)];
                     for (size_t i = 0; i < h.size(); ++i) {
-                        const double t = std::max(0.0, double(i) / fs - 0.005);
+                        const double t = std::max(0.0, (double(i) - double(lead)) / fs - 0.005);
                         const double g = std::exp(std::min(-rate * t, 6.9));  // al massimo +60 dB
                         h[i] += float(bb[i] * g);
                     }
                 }
             }
             // lunghezza (dissolvenza finale del 10 %, al massimo 300 ms)
-            size_t L = std::max<size_t>(size_t(0.02 * fs), size_t(double(h.size()) * lenPct));
+            const bool whole = asMeasured && lenPct > 0.9999;   // come misurata: nessuna dissolvenza finale, neppure un campione in meno
+            const size_t body = h.size() - std::min(lead, h.size());
+            size_t L = std::max<size_t>(size_t(0.02 * fs), size_t(double(body) * lenPct)) + lead;
             L = std::min(L, h.size());
             // coda inutile oltre -110 dB del picco
-            {
+            if (!whole) {
                 float pk = 0; for (float x : h) pk = std::max(pk, std::fabs(x));
                 const float thr = pk * 3e-6f;
                 size_t e = L;
-                while (e > size_t(0.05 * fs) && std::fabs(h[e - 1]) < thr) --e;
+                while (e > size_t(0.05 * fs) + lead && std::fabs(h[e - 1]) < thr) --e;
                 L = std::min(L, e + size_t(0.01 * fs));
                 L = std::min(L, h.size());
             }
             h.resize(L);
-            const size_t fade = std::min<size_t>(size_t(0.3 * fs), std::max<size_t>(16, L / 10));
-            for (size_t i = 0; i < fade && i < L; ++i) h[L - 1 - i] *= float(0.5 - 0.5 * std::cos(kPi * double(i) / double(fade)));
-            // early (fino a 70 ms) / late (da 90 ms)
-            if (std::fabs(eG - 1) > 1e-6 || std::fabs(lG - 1) > 1e-6) {
-                const size_t a = size_t(0.07 * fs), b = size_t(0.09 * fs);
+            const size_t fade = std::min<size_t>(size_t(0.3 * fs), std::max<size_t>(16, (L - std::min(lead, L)) / 10));
+            if (!whole) for (size_t i = 0; i < fade && i < L; ++i) h[L - 1 - i] *= float(0.5 - 0.5 * std::cos(kPi * double(i) / double(fade)));
+            // early (fino a 70 ms) / late (da 90 ms); con IR Parts su Split ci pensa splitParts, qui sotto
+            if (p[rIrParts] < 0.5 && (std::fabs(eG - 1) > 1e-6 || std::fabs(lG - 1) > 1e-6)) {
+                const size_t a = size_t(0.07 * fs) + lead, b = size_t(0.09 * fs) + lead;
                 for (size_t i = 0; i < L; ++i) {
                     const double w = i <= a ? 0.0 : i >= b ? 1.0 : double(i - a) / double(b - a);
                     h[i] *= float(eG * (1 - w) + lG * w);
                 }
             }
+        }
+    if (p[rIrParts] > 0.5) splitParts(m, p, *ir, fs, lead, sizeK, ambi, !asMeasured);
+    for (auto& row : m)
+        for (auto& h : row) {
+            if (h.empty()) continue;
+            const size_t L = h.size();
             // REVERSE: la coda cresce verso il suono diretto; 3 ms di dissolvenza sul picco finale (niente clic)
             if (p[rIrReverse] > 0.5) {
                 std::reverse(h.begin(), h.end());
@@ -1142,8 +1459,8 @@ std::vector<std::vector<std::vector<float>>> Reverb::shapedIr(const RevParams& p
             }
             // attack: dissolvenza d'ingresso fino a 300 ms (anche sull'impulso al contrario)
             if (attack > 0.001) {
-                const size_t ta = size_t(attack * 0.3 * fs);
-                for (size_t i = 0; i < ta && i < L; ++i) h[i] *= float(std::pow(double(i) / double(ta), 1.5));
+                const size_t ta = size_t(attack * 0.3 * fs), l0 = p[rIrReverse] > 0.5 ? 0 : lead;   // dall'arrivo del diretto
+                for (size_t i = 0; i < ta && i + l0 < L; ++i) h[i + l0] *= float(std::pow(double(i) / double(ta), 1.5));
             }
         }
     // LFE e canali spenti restano vuoti
@@ -1171,6 +1488,8 @@ bool Reverb::offer(std::unique_ptr<Convolver> c) {
     return true;
 }
 
+void Reverb::replacePending(std::unique_ptr<Convolver> c) { delete pending_.exchange(c.release()); }
+
 void Reverb::dropConvolver() { dropReq_.store(true); }
 
 void Reverb::collect() {
@@ -1186,7 +1505,10 @@ void Reverb::process(float* const* ch, int n) {
         // convolutore in arrivo o da togliere
         if (!old_ && retired_.load() == nullptr) {
             if (Convolver* nc = pending_.exchange(nullptr)) {
-                old_ = cur_; cur_ = nc; fadePos_ = (processed_ == 0 && !old_) ? xIn_ : 0;
+                if (processed_ == 0) {   // niente ancora suonato: il nuovo entra intero e quello di prima si toglie
+                    if (cur_) retired_.store(cur_);
+                    cur_ = nc; fadePos_ = xIn_;
+                } else { old_ = cur_; cur_ = nc; fadePos_ = 0; }
             } else if (dropReq_.exchange(false) && cur_) {
                 old_ = cur_; cur_ = nullptr; fadePos_ = 0;
             }

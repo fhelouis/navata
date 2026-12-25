@@ -24,7 +24,7 @@
 
 namespace navata {
 
-constexpr const char* kNavataVersion = "1.0.2";
+constexpr const char* kNavataVersion = "1.1.0";
 
 // nomi usati dai wrapper AU e VST3
 using ParamInfo = RevParamInfo;
@@ -65,12 +65,15 @@ public:
             rEchoOn, rEchoRoute, rEchoMode, rEchoTime, rEchoSync, rEchoNote, rEchoFeedback, rEchoLevel,
             rEchoLowCut, rEchoHighCut, rEchoMod, rEchoDrive, rEchoDuck, rDuck, rFreeze, rActive,
             rSpecOn, rSpecPos, rSpecFreeze, rSpecTime, rSpecFeedback, rSpecShift, rSpecBlur, rSpecLevel,
-            rSpecTilt, rSpecSpray
+            rSpecTilt, rSpecSpray,
+            rIrLevel, rIrParts, rIrDirect, rIrSplit, rIrEarlyDelay, rIrTailDelay, rErDir   // 1.1: in fondo, gli altri non si spostano
         };
         return k >= 0 && k < kNumParams ? o[k] : k;
     }
     double param(int i) const { return i >= 0 && i < kNumParams ? vals_[i].load(std::memory_order_relaxed) : 0.0; }
     void setParamFromHost(int i, double v);
+
+    void setOffline(bool on) { offline_.store(on); }   // la DAW sta esportando (non in tempo reale)
 
     std::string saveState() const;
     bool loadState(const std::string& json);
@@ -103,6 +106,11 @@ private:
     void emitIr();
     void timerLoop();
     void work();                // nel thread del nucleo
+    // stanza richiesta, formato, convolutore: tutto il lavoro in attesa (con cfgMx_ gia' preso)
+    struct Done { bool ir = false, layout = false; };
+    Done applyPending(bool offline);
+    void syncOffline();         // render offline: il lavoro in attesa si fa qui, prima del blocco (risultato sempre uguale)
+    bool refreshIr(const Layout& lay);   // stanza in Ambisonics e livello del luogo, se servono
     void setFromUi(int i, double v);
     RevParams snapshot() const;
     void listIrs();
@@ -135,6 +143,10 @@ private:
     // risposta caricata
     std::shared_ptr<IrData> ir_;
     std::string irPath_, irPending_, irError_;
+    std::string irChannels_ = "auto", irPendingCh_ = "auto";   // canali di un file a 4 (vedi irChannelKeys)
+    IrData::Place irPlace_;           // livello e inizio del luogo salvati nel progetto (valgono finche' non si carica un'altra IR)
+    std::atomic<bool> offline_{false}, irChanged_{false};
+    std::atomic<double> offlineAt_{0};
     std::atomic<bool> irRequest_{false}, listRequest_{false}, clearRequest_{false};
     std::string builtKey_;
     std::atomic<bool> busy_{false};

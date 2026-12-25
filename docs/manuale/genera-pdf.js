@@ -5,7 +5,7 @@
 //   ../VIXER/FCP-VIXER-app/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron docs/manuale/genera-pdf.js
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'), path = require('path');
 const D = __dirname, V = path.join(D, '..', '..', '..', 'VIXER'), M = path.join(V, 'manual');
-const VERSION = '1.0';
+const VERSION = '1.1';
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   try {

@@ -45,9 +45,13 @@ sound-check: $(BUILD)/sound_check
 $(BUILD)/reverb_test: tests/reverb_test.cpp $(ENGINE_SRC) $(ENGINE_HDR) | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ tests/reverb_test.cpp $(ENGINE_SRC) $(AUDIOLIBS)
 
-test: $(BUILD)/navata_test $(BUILD)/reverb_test
+$(BUILD)/ir_test: tests/ir_test.cpp $(ENGINE_SRC) $(ENGINE_HDR) | $(BUILD)
+	$(CXX) $(CXXFLAGS) -o $@ tests/ir_test.cpp $(ENGINE_SRC) $(AUDIOLIBS)
+
+test: $(BUILD)/navata_test $(BUILD)/reverb_test $(BUILD)/ir_test
 	./$(BUILD)/navata_test
 	./$(BUILD)/reverb_test
+	./$(BUILD)/ir_test
 
 clean:
 	rm -rf $(BUILD)

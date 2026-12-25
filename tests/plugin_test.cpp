@@ -7,6 +7,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -39,7 +41,59 @@ static double roundTrip(NavataCore& core, int nch) {
     return err;
 }
 
+// Render offline: lo stato arriva dopo prepare(), il motore lavora in un altro thread, eppure il primo campione deve essere
+// gia' quello giusto e ogni render uguale all'altro (difetto della 1.0: primi 0,1-0,5 s diversi).
+static std::vector<float> offlineRender(const std::string& state, bool stateFirst, int nBlocks, int block) {
+    NavataCore core("VST3");
+    core.setOffline(true);
+    if (stateFirst) core.loadState(state);
+    core.prepare(48000, block, 2);
+    if (!stateFirst) core.loadState(state);
+    std::vector<float> out;
+    unsigned seed = 3;
+    for (int b = 0; b < nBlocks; ++b) {
+        std::vector<float> l(size_t(block), 0.f), r(size_t(block), 0.f), ol(l), orr(r);
+        for (int i = 0; i < block; ++i) { seed = seed * 1664525u + 1013904223u; l[size_t(i)] = b * block + i < 24000 ? float(int(seed >> 9) % 2001 - 1000) / 4000.f : 0.f; r[size_t(i)] = -0.5f * l[size_t(i)]; }
+        const float* pi[2] = {l.data(), r.data()};
+        float* po[2] = {ol.data(), orr.data()};
+        core.process(pi, po, 2, block);
+        out.insert(out.end(), ol.begin(), ol.end());
+        out.insert(out.end(), orr.begin(), orr.end());
+    }
+    return out;
+}
+static void testOffline() {
+    const char* states[] = {
+        "{\"product\":\"navata\",\"params\":{\"engine\":1,\"mix\":100},\"ir\":{\"path\":\"navata:chapel\"}}",
+        "{\"product\":\"navata\",\"params\":{\"engine\":2,\"mix\":60,\"decay\":3},\"ir\":{\"path\":\"navata:cathedral\"}}",
+        "{\"product\":\"navata\",\"params\":{\"engine\":0,\"type\":7,\"mix\":100}}",
+        "{\"product\":\"navata\",\"params\":{\"engine\":1,\"mix\":100,\"irLevel\":2,\"irParts\":1,\"irTailDelay\":40},\"ir\":{\"path\":\"navata:crypt\"}}"};
+    const char* names[] = {"offline IR: inizio esatto e sempre uguale", "offline HYBRID: la stanza c'e' dall'inizio, resa sempre uguale", "offline Non-Lin: inizio esatto e sempre uguale", "offline IR As Measured + Split: inizio esatto e sempre uguale"};
+    for (int k = 0; k < 4; ++k) {
+        const auto a = offlineRender(states[k], false, 60, 512), b = offlineRender(states[k], true, 60, 512), c = offlineRender(states[k], false, 60, 512);
+        double e = 0; for (float x : a) e += double(x) * x;
+        if (k == 1) {   // HYBRID: ripetibile; con lo stato prima cambia solo la fase del Chorus dell'algoritmo, come nella 1.0
+            double ea = 0, eb = 0; for (size_t i = 0; i < 24576; ++i) { ea += double(a[i]) * a[i]; eb += double(b[i]) * b[i]; }
+            check(a == c && std::fabs(10 * std::log10(ea / eb)) < 1.0, names[k]);
+        } else check(a == b && a == c && e > 1e-3, names[k]);
+    }
+    // stato 1.1 salvato e riaperto: scelte nuove conservate; stato 1.0: valori predefiniti
+    NavataCore x("AU"); x.loadState(states[3]);
+    NavataCore y("AU"); y.loadState(x.saveState());
+    check(y.param(rIrLevel) == 2 && y.param(rIrParts) == 1 && y.param(rIrTailDelay) == 40, "stato 1.1: IR Level, Parts e Tail Delay si riaprono");
+    x.loadState(states[0]);
+    check(x.param(rIrLevel) == 0 && x.param(rIrParts) == 0 && x.param(rErDir) == 0 && x.param(rIrDirect) == 0, "stato 1.0 dopo uno della 1.1: le scelte nuove tornano spente");
+}
+
 int main() {
+    // un account finto, solo per queste prove (cartella temporanea, rete chiusa): senza, l'audio resta in bypass
+    if (const char* d = std::getenv("FCP_NAVATA_DIR")) {
+        const std::string f = std::string(d) + "/account.json";
+        std::filesystem::create_directories(d);
+        std::ofstream(f) << "{\"email\":\"prova@example.com\",\"device\":\"abcdefgh\",\"registered\":true}";
+        testOffline();
+        std::filesystem::remove(f);
+    }
     // 1. andata e ritorno: con lo stesso ordine in ingresso e in uscita il bypass deve restituire l'ingresso
     struct Case { const char* fmt; int nch; const char* order; };
     const Case cases[] = {{"stereo", 2, "rl"}, {"quad", 4, "quadring"}, {"5.1", 6, "film"}, {"7.1", 8, "aac"}, {"7.1.4", 12, "dts"},

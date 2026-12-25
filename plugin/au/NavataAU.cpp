@@ -55,7 +55,7 @@ struct Instance {
     double fs = 44100;
     UInt32 maxFrames = 4096;
     bool initialized = false;
-    UInt32 bypass = 0, quality = 127, inPlace = 1;
+    UInt32 bypass = 0, quality = 127, inPlace = 1, offline = 0;
     AURenderCallbackStruct input = {nullptr, nullptr};
     AudioUnitConnection conn = {nullptr, 0, 0};
     HostCallbackInfo hostCb = {};  // tempo della DAW (eco a tempo)
@@ -219,6 +219,7 @@ OSStatus GetPropertyInfo(void* p, AudioUnitPropertyID id, AudioUnitScope scope, 
             if (scope != kAudioUnitScope_Global) return kAudioUnitErr_InvalidScope;
             size = sizeof(AUPreset); w = true; break;
         case kAudioUnitProperty_InPlaceProcessing:
+        case kAudioUnitProperty_OfflineRender:
         case kAudioUnitProperty_RenderQuality:
             if (scope != kAudioUnitScope_Global) return kAudioUnitErr_InvalidScope;
             size = sizeof(UInt32); w = true; break;
@@ -311,6 +312,7 @@ OSStatus GetProperty(void* p, AudioUnitPropertyID id, AudioUnitScope scope, Audi
             break;
         }
         case kAudioUnitProperty_InPlaceProcessing: *(UInt32*)out = s->inPlace; break;
+        case kAudioUnitProperty_OfflineRender: *(UInt32*)out = s->offline; break;
         case kAudioUnitProperty_RenderQuality: *(UInt32*)out = s->quality; break;
         case kAudioUnitProperty_ShouldAllocateBuffer: *(UInt32*)out = 1; break;
         case kAudioUnitProperty_CPULoad: *(Float64*)out = 0; break;
@@ -406,6 +408,7 @@ OSStatus SetProperty(void* p, AudioUnitPropertyID id, AudioUnitScope scope, Audi
             s->notify(kAudioUnitProperty_PresentPreset, kAudioUnitScope_Global, 0);
             break;
         }
+        case kAudioUnitProperty_OfflineRender: s->offline = *(const UInt32*)in ? 1 : 0; s->core.setOffline(s->offline != 0); break;   // bounce
         case kAudioUnitProperty_RenderQuality: s->quality = *(const UInt32*)in; break;
         case kAudioUnitProperty_InPlaceProcessing: s->inPlace = *(const UInt32*)in ? 1 : 0; break;
         case kAudioUnitProperty_HostCallbacks:

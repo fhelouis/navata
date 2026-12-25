@@ -116,6 +116,15 @@ crescenti (fino a ~400 ms) per le hall che crescono piano; il profilo `erLead` a
   armoniche a −78 dB.
 - **Da fare**: misura vera in una stanza con scheda, cassa e microfoni.
 
+## Compatibilità fra versioni (dalla 1.1.0)
+
+- Gli id dei parametri sono gli indici di `enum RevParam`: i nuovi si aggiungono solo in fondo e il valore predefinito deve dare
+  il suono di prima. Nel VST3 i nuovi stanno dopo Bypass, così in REAPER le automazioni salvate per posizione non si spostano.
+- `Reverb::setParams` riparte senza dissolvenze solo in ROOMS · IR, Non-Lin e Reverse. Con gli algoritmi e HYBRID cambierebbe la fase del
+  Chorus rispetto alla 1.0 e i mix già fatti non si rifarebbero uguali al bit.
+- Prima di pubblicare: confronto al bit con la versione precedente, nella DAW, su stati salvati da progetti veri.
+- `make test` comprende `tests/ir_test.cpp` (IR Level, canali dei file a 4, IR Parts, Ambi Reflections).
+
 ## Pubblicazione (1.0.0, 2026-12-11)
 
 - Server (`VIXER/server/Code.gs`): `navata` in `STANDALONES` e `ECO` (registrazione dell'email, foglio NAVATA),

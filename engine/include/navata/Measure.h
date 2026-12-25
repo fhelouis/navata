@@ -75,6 +75,8 @@ struct MeasureResult {
     std::vector<PairResult> pairs;               // sources * mics, ordine cassa-microfono
     std::vector<std::vector<float>> irRaw;       // stesso ordine, dopo deconvoluzione e taglio
     std::vector<std::vector<float>> irClean;     // coda ricostruita sotto il rumore, stessa normalizzazione
+    double trimMs = 0;                          // silenzio tolto prima del suono diretto (uguale per tutte le coppie)
+    bool timeRef = false;                       // tempi d'arrivo veri: sweep suonato e registrato dalla stessa scheda
     double normGainDb = 0;                       // guadagno applicato per portare il picco massimo a -6 dBFS
     std::vector<Check> checks;
     int verdict = 0;                             // 0 ottima, 1 buona, 2 utilizzabile, 3 da rifare
